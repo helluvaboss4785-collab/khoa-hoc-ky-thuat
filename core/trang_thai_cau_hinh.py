@@ -562,15 +562,27 @@ def liet_ke_tham_so_chua_xac_nhan(
             continue
         an_toan = info.get("an_toan")
         nguon = str(info.get("nguon_tham_khao") or "").strip()
-        co_nguong = isinstance(an_toan, (list, tuple)) and len(an_toan) == 2 and all(x is not None for x in an_toan)
-        if co_nguong and nguon:
+        co_khoang = any(
+            isinstance(info.get(rk), (list, tuple))
+            and len(info.get(rk)) == 2
+            and all(x is not None for x in info.get(rk))
+            for rk in ("an_toan", "canh_bao_thap", "canh_bao_cao")
+        )
+        co_nguong_so = co_khoang or (info.get("nguy_hiem_duoi") is not None) or (info.get("nguy_hiem_tren") is not None)
+        if co_nguong_so and nguon:
             continue
         ten_loai = str(info.get("ten") or ma_loai)
+        if nguon and not co_nguong_so:
+            gia_tri_ht = "chưa có ngưỡng ‰ nước tưới (chỉ có ghi chú tham khảo)"
+        elif not co_nguong_so:
+            gia_tri_ht = "an_toan=null"
+        else:
+            gia_tri_ht = f"an_toan={an_toan}, thiếu nguồn"
         danh_sach.append({
             "ma": f"nguong_loai.{ma_loai}",
             "nhom": "nguong_loai",
             "ten_tham_so": f"Ngưỡng sinh học & nguồn tài liệu: {ten_loai}",
-            "gia_tri_hien_tai": "an_toan=null" if not co_nguong else f"an_toan={an_toan}, thiếu nguồn",
+            "gia_tri_hien_tai": gia_tri_ht,
             "trang_thai": "CHƯA CÓ NGƯỠNG / NGUỒN",
             "viec_can_lam": "Đọc tài liệu khoa học hoặc quy chuẩn gốc, điền dải an toàn và trích dẫn đủ tác giả, năm, trang/DOI.",
         })

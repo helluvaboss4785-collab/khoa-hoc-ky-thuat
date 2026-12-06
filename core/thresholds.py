@@ -30,6 +30,7 @@ class ThongTinGiaiDoan:
     nguy_hiem_duoi: float | None
     nguy_hiem_tren: float | None
     nguon_tham_khao: str
+    ghi_chu: str = ""
 
     @property
     def co_du_lieu_nguon(self) -> bool:
@@ -63,6 +64,8 @@ class ThongTinLoai:
     nguy_hiem_tren: float | None
     nguon_tham_khao: str
     giai_doan: tuple[ThongTinGiaiDoan, ...] = ()
+    nhom: str = ""
+    ghi_chu: str = ""
 
     @property
     def co_du_lieu_nguon(self) -> bool:
@@ -101,6 +104,7 @@ class KetQuaDanhGiaLoai:
     tieu_de: str                  # thông điệp ngắn gọn
     loi_khuyen: str               # tóm tắt trạng thái, khoảng tham chiếu, giá trị đo, nguồn & hướng dẫn liên hệ
     nguon_tham_khao: str          # tài liệu tham khảo để học sinh bảo vệ luận điểm
+    ghi_chu: str = ""             # ghi chú chuyên môn đi kèm từ config.yaml
 
 
 def _tach_khoang_2(raw: Any) -> tuple[float, float] | None:
@@ -148,6 +152,7 @@ def doc_danh_sach_loai(duong_dan_yaml: str | Path = CONFIG_MAC_DINH) -> dict[str
                     nguy_hiem_duoi=float(gd["nguy_hiem_duoi"]) if gd.get("nguy_hiem_duoi") is not None else None,
                     nguy_hiem_tren=float(gd["nguy_hiem_tren"]) if gd.get("nguy_hiem_tren") is not None else None,
                     nguon_tham_khao=str(gd.get("nguon_tham_khao") or "").strip(),
+                    ghi_chu=str(gd.get("ghi_chu") or "").strip(),
                 )
             )
 
@@ -162,6 +167,8 @@ def doc_danh_sach_loai(duong_dan_yaml: str | Path = CONFIG_MAC_DINH) -> dict[str
             nguy_hiem_tren=nguy_tren,
             nguon_tham_khao=str(v.get("nguon_tham_khao") or "").strip(),
             giai_doan=tuple(ds_gd),
+            nhom=str(v.get("nhom") or "").strip(),
+            ghi_chu=str(v.get("ghi_chu") or "").strip(),
         )
 
     return ket_qua
@@ -197,6 +204,21 @@ def _thong_diep_khach_quan(
     )
 
 
+def _nguong_duoi_chiu_dung(muc_tieu: Any) -> float | None:
+    """Trả về ngưỡng trên vùng an toàn/chịu đựng khi loài chỉ có ngưỡng chịu đựng trên."""
+    if (
+        muc_tieu.an_toan_min is None
+        and muc_tieu.an_toan_max is None
+        and muc_tieu.nguy_hiem_duoi is None
+        and muc_tieu.canh_bao_thap is None
+    ):
+        if muc_tieu.canh_bao_cao is not None:
+            return float(muc_tieu.canh_bao_cao[0])
+        if muc_tieu.nguy_hiem_tren is not None:
+            return float(muc_tieu.nguy_hiem_tren)
+    return None
+
+
 def _phan_vung_diem(val: float, muc_tieu: Any) -> str:
     """Xác định phân vùng cho một giá trị độ mặn đơn lẻ."""
     if muc_tieu.nguy_hiem_duoi is not None and val < muc_tieu.nguy_hiem_duoi:
@@ -210,6 +232,9 @@ def _phan_vung_diem(val: float, muc_tieu: Any) -> str:
     if muc_tieu.an_toan_min is not None and muc_tieu.an_toan_max is not None:
         if muc_tieu.an_toan_min <= val <= muc_tieu.an_toan_max:
             return "AN_TOAN"
+    upper = _nguong_duoi_chiu_dung(muc_tieu)
+    if upper is not None and 0.0 <= val <= upper:
+        return "DUOI_NGUONG"
     return "CHUA_XAC_DINH"
 
 
@@ -247,6 +272,7 @@ def tao_ket_qua_khong_danh_gia_duoc(
             f"Giá trị ước lượng tham khảo: {val_str}. {TU_VAN_KHUYEN_NONG}"
         ),
         nguon_tham_khao=muc_tieu.nguon_tham_khao or "Chưa có nguồn tài liệu",
+        ghi_chu=getattr(muc_tieu, "ghi_chu", "") or "",
     )
 
 
@@ -258,6 +284,24 @@ def danh_gia_do_man_loai(
 ) -> KetQuaDanhGiaLoai:
     """Đối chiếu khoảng bất định [S - U, S + U] với ngưỡng tham chiếu của loài."""
     muc_tieu, ten_day_du = _chon_muc_tieu(loai, giai_doan)
+    ghi_chu = getattr(muc_tieu, "ghi_chu", "") or ""
+    if muc_tieu.co_du_lieu_nguon and not muc_tieu.co_bat_ky_nguong():
+        chi_tiet_gc = f"{ghi_chu} " if ghi_chu else ""
+        return KetQuaDanhGiaLoai(
+            ma_loai=loai.ma_loai,
+            ten_loai=ten_day_du,
+            trang_thai="KHONG_DANH_GIA_DUOC",
+            mau_sac="#64748b",
+            tieu_de="CHƯA CÓ NGƯỠNG THEO ‰ NƯỚC TƯỚI (XEM GHI CHÚ)",
+            loi_khuyen=(
+                f"{chi_tiet_gc}"
+                f"Giá trị đo: {_dinh_dang_gia_tri_do(S_ppt, U)}. "
+                f"Nguồn: {muc_tieu.nguon_tham_khao}. "
+                f"{TU_VAN_KHUYEN_NONG}"
+            ),
+            nguon_tham_khao=muc_tieu.nguon_tham_khao,
+            ghi_chu=ghi_chu,
+        )
     if not muc_tieu.co_du_lieu_nguon or not muc_tieu.co_bat_ky_nguong():
         return KetQuaDanhGiaLoai(
             ma_loai=loai.ma_loai,
@@ -271,6 +315,7 @@ def danh_gia_do_man_loai(
                 f"{TU_VAN_KHUYEN_NONG}"
             ),
             nguon_tham_khao="Chưa có - Cần bổ sung trong config.yaml",
+            ghi_chu=ghi_chu,
         )
 
     nguon = muc_tieu.nguon_tham_khao
@@ -303,6 +348,7 @@ def danh_gia_do_man_loai(
                     nguon,
                 ),
                 nguon_tham_khao=nguon,
+                ghi_chu=ghi_chu,
             )
 
     # 1. Kiểm tra mức NGUY HIỂM (cả khoảng [S - U, S + U] nằm trong vùng)
@@ -316,6 +362,7 @@ def danh_gia_do_man_loai(
             tieu_de=f"NGUY HIỂM: Dưới ngưỡng tham chiếu ({khoang})",
             loi_khuyen=_thong_diep_khach_quan("NGUY HIỂM (dưới ngưỡng)", khoang, S_ppt, U, nguon),
             nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
         )
 
     if muc_tieu.nguy_hiem_tren is not None and S_lo > muc_tieu.nguy_hiem_tren:
@@ -328,6 +375,7 @@ def danh_gia_do_man_loai(
             tieu_de=f"NGUY HIỂM: Vượt ngưỡng tham chiếu ({khoang})",
             loi_khuyen=_thong_diep_khach_quan("NGUY HIỂM (vượt ngưỡng)", khoang, S_ppt, U, nguon),
             nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
         )
 
     # 2. Kiểm tra mức CẢNH BÁO
@@ -341,6 +389,7 @@ def danh_gia_do_man_loai(
             tieu_de=f"CẢNH BÁO THẤP ({khoang})",
             loi_khuyen=_thong_diep_khach_quan("CẢNH BÁO THẤP", khoang, S_ppt, U, nguon),
             nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
         )
 
     if muc_tieu.canh_bao_cao and muc_tieu.canh_bao_cao[0] < S_lo and S_hi <= muc_tieu.canh_bao_cao[1]:
@@ -353,6 +402,7 @@ def danh_gia_do_man_loai(
             tieu_de=f"CẢNH BÁO CAO ({khoang})",
             loi_khuyen=_thong_diep_khach_quan("CẢNH BÁO CAO", khoang, S_ppt, U, nguon),
             nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
         )
 
     # 3. Kiểm tra mức AN TOÀN (chỉ khi toàn bộ [S - U, S + U] nằm trong an_toan)
@@ -367,7 +417,29 @@ def danh_gia_do_man_loai(
                 tieu_de=f"AN TOÀN: Nằm trong khoảng tham chiếu ({khoang})",
                 loi_khuyen=_thong_diep_khach_quan("AN TOÀN", khoang, S_ppt, U, nguon),
                 nguon_tham_khao=nguon,
+                ghi_chu=ghi_chu,
             )
+
+    # 3b. Loài chỉ có ngưỡng chịu đựng trên (chưa có khoảng tối ưu riêng)
+    upper = _nguong_duoi_chiu_dung(muc_tieu)
+    if upper is not None and 0.0 <= S_lo and S_hi <= upper:
+        khoang = f"≤ {upper:g} ‰"
+        return KetQuaDanhGiaLoai(
+            ma_loai=loai.ma_loai,
+            ten_loai=ten_day_du,
+            trang_thai="AN_TOAN",
+            mau_sac="#28a745",
+            tieu_de=f"DƯỚI NGƯỠNG CHỊU ĐỰNG ({khoang})",
+            loi_khuyen=_thong_diep_khach_quan(
+                "DƯỚI NGƯỠNG CHỊU ĐỰNG (chưa có số liệu khoảng tốt nhất riêng)",
+                khoang,
+                S_ppt,
+                U,
+                nguon,
+            ),
+            nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
+        )
 
     # Trường hợp U == 0 nằm đúng tại biên không khớp nghiêm ngặt các nhánh trên
     v_pt = _phan_vung_diem(S_ppt, muc_tieu)
@@ -378,6 +450,7 @@ def danh_gia_do_man_loai(
             tieu_de=f"NGUY HIỂM: Dưới ngưỡng tham chiếu ({khoang})",
             loi_khuyen=_thong_diep_khach_quan("NGUY HIỂM (dưới ngưỡng)", khoang, S_ppt, U, nguon),
             nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
         )
     if v_pt == "NGUY_HIEM_TREN":
         khoang = f"> {muc_tieu.nguy_hiem_tren:g} ‰"
@@ -386,6 +459,7 @@ def danh_gia_do_man_loai(
             tieu_de=f"NGUY HIỂM: Vượt ngưỡng tham chiếu ({khoang})",
             loi_khuyen=_thong_diep_khach_quan("NGUY HIỂM (vượt ngưỡng)", khoang, S_ppt, U, nguon),
             nguon_tham_khao=nguon,
+            ghi_chu=ghi_chu,
         )
 
     return KetQuaDanhGiaLoai(
@@ -398,4 +472,5 @@ def danh_gia_do_man_loai(
             "CHƯA XÁC ĐỊNH PHÂN VÙNG", "ngoài các khoảng cấu hình", S_ppt, U, nguon
         ),
         nguon_tham_khao=nguon,
+        ghi_chu=ghi_chu,
     )

@@ -21,7 +21,7 @@ def _tao_bo_72_dong_thiet_ke(seed: int = 42, ghi_nhan_thuc_te_chi_kiem_logic: bo
     Gắn `THUC_TE` chỉ để kiểm logic giống bối cảnh báo cáo W1; toàn bộ số liệu vẫn là mô phỏng Snell.
     """
     df = sinh_du_lieu_hieu_chuan_mo_phong(
-        muc_S=(0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0),
+        muc_S=(0.0, 5.0, 10.0, 15.0, 25.0, 30.0, 35.0, 45.0),
         muc_T=(20.0, 25.0, 30.0),
         so_lan_lap=3,
         sigma_nhiet_ke_C=0.1,

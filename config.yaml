@@ -4,18 +4,18 @@
 # Phải xác nhận bằng tài liệu tham khảo và đường chuẩn thực nghiệm.
 # =====================================================================
 quang_hoc:
-  goc_dinh_A_do: 40.0            # góc đỉnh lăng kính (độ) - cấu hình được
-  khoang_cach_man_D_m: 1.0       # tổng quãng đường từ lăng kính tới màn (m) - cần đo lại
+  goc_dinh_A_do: 40            # góc đỉnh lăng kính (độ) - cấu hình được
+  khoang_cach_man_D_m: 0.4       # tổng quãng đường từ lăng kính tới màn (m) - cần đo lại
   chiet_suat_nuoc_ngot: 1.333    # n nước ngọt - cần xác nhận bằng tài liệu và đường chuẩn thực nghiệm
   dn_dS_moi_phan_nghin: 1.8e-4   # dn/dS (mỗi ‰) - cần xác nhận bằng tài liệu và đường chuẩn thực nghiệm
   dn_dT_moi_do_C: -1.1e-4        # xấp xỉ từ công thức Quan–Fry tại 650 nm, 25 °C, S = 0; chưa đối chiếu bài gốc
-  nhiet_do_chuan_chiet_suat_C: 20.0  # GIẢ ĐỊNH, cần thay bằng giá trị đo được: nhiệt độ ứng với n = 1,333
+  nhiet_do_chuan_chiet_suat_C: 20  # GIẢ ĐỊNH, cần thay bằng giá trị đo được: nhiệt độ ứng với n = 1,333
   bien_an_toan_TIR: 0.02         # cảnh báo khi n*sin(A) > 1 - biên này (gần phản xạ toàn phần)
   mo_hinh_chiet_suat: "tuyen_tinh"  # "tuyen_tinh" (mặc định) hoặc "quan_fry"
   buoc_song_nm: 650.0            # bước sóng laser đỏ (nm) dùng cho mô hình Quan-Fry
 
 anh:
-  kich_thuoc_pixel_mm: 0.05      # GIẢ ĐỊNH để vẽ biểu đồ - PHẢI đo lại bằng thước đặt trên màn
+  kich_thuoc_pixel_mm: 0.201      # Đo từ thước cm trên bộ ảnh thực 0–45‰ (4.97 px/mm)
 
 phan_tich_sai_so:                # GIẢ ĐỊNH đầu vào cho ngân sách sai số, KHÔNG phải số đo
   sai_so_tim_tam_px: 0.05        # độ lệch chuẩn của Δy do tìm tâm (px) - sẽ lấy từ Cột mốc 2/3
@@ -75,7 +75,7 @@ hieu_chuan:                      # Tham số dựng đường chuẩn (Cột m�
   nguong_bien_thien_px_per_mm_phan_tram: 2.0  # GIẢ ĐỊNH, cần thay bằng giá trị đo được (biến thiên px/mm vượt ngưỡng % này -> cảnh báo khi dựng đường chuẩn theo px)
   sai_so_dung_dich_chuan_ppt: null  # bất định chuẩn của dung dịch NaCl chuẩn (‰) - để null khi chưa khai báo
   nhiet_do_toi_thieu_phu_C: null    # dải nhiệt độ tối thiểu cần phủ khi hiệu chuẩn (°C) - để người dùng đặt
-  dai_man_muc_tieu_ppt: [0.0, 35.0]  # GIẢ ĐỊNH, cần thay bằng giá trị đo được
+  dai_man_muc_tieu_ppt: [0.0, 45.0]  # Dải mục tiêu 0–45‰ phù hợp bộ mẫu thử thực nghiệm
   loai_ban_sao_khi_khop: true       # GIẢ ĐỊNH, cần thay bằng giá trị đo được (loại dòng bản sao khi khớp đường chuẩn và CV)
   ti_le_ban_sao_kich_hoat_loai: 0.0 # GIẢ ĐỊNH, cần thay bằng giá trị đo được (ngưỡng tỉ lệ bản sao kích hoạt loại khi bật cờ)
   nhiet_ke_cheo:
@@ -108,57 +108,127 @@ nhap_anh:
 # giai đoạn gồm: ten, an_toan, canh_bao_thap, canh_bao_cao, nguy_hiem_duoi, nguy_hiem_tren, nguon_tham_khao).
 # =====================================================================
 nguong_loai:
-  tom_the_chan_trang:
-    ten: "Tôm thẻ chân trắng (Litopenaeus vannamei)"
-    an_toan: null
-    canh_bao_thap: null
-    canh_bao_cao: null
-    nguy_hiem_duoi: null
-    nguy_hiem_tren: null
-    nguon_tham_khao: ""
-
   tom_su:
     ten: "Tôm sú (Penaeus monodon)"
-    an_toan: null
-    canh_bao_thap: null
-    canh_bao_cao: null
-    nguy_hiem_duoi: null
-    nguy_hiem_tren: null
-    nguon_tham_khao: ""
-    giai_doan: []
+    nhom: "Thủy sản"
+    an_toan: [15.0, 20.0]
+    canh_bao_thap: [3.0, 15.0]
+    canh_bao_cao: [20.0, 45.0]
+    nguy_hiem_duoi: 3.0
+    nguy_hiem_tren: 45.0
+    ghi_chu: "Khoảng chịu đựng: 3–45‰ (một tài liệu Khuyến nông: 0,2–40‰). Khoảng tốt nhất phổ biến: 15–20‰. Tài liệu tôm–lúa: khoảng tốt nhất 5–25‰; bán thâm canh/thâm canh: 10–15‰."
+    nguon_tham_khao: "giongthuysannghean.gov.vn; tepbac.com; khuyennongvn.gov.vn (ts40_tomlua_2013)"
+    giai_doan:
+      - ten: "Mô hình tôm–lúa"
+        an_toan: [5.0, 25.0]
+        canh_bao_thap: [3.0, 5.0]
+        canh_bao_cao: [25.0, 45.0]
+        nguy_hiem_duoi: 3.0
+        nguy_hiem_tren: 45.0
+        ghi_chu: "Tài liệu tôm–lúa: khoảng tốt nhất 5–25‰ (một tài liệu Khuyến nông ghi khoảng chịu đựng 0,2–40‰)."
+        nguon_tham_khao: "khuyennongvn.gov.vn (ts40_tomlua_2013); giongthuysannghean.gov.vn; tepbac.com"
+      - ten: "Bán thâm canh / thâm canh"
+        an_toan: [10.0, 15.0]
+        canh_bao_thap: [3.0, 10.0]
+        canh_bao_cao: [15.0, 45.0]
+        nguy_hiem_duoi: 3.0
+        nguy_hiem_tren: 45.0
+        ghi_chu: "Bán thâm canh/thâm canh: khoảng tốt nhất 10–15‰."
+        nguon_tham_khao: "khuyennongvn.gov.vn (ts40_tomlua_2013); giongthuysannghean.gov.vn; tepbac.com"
 
-  ca_tra:
-    ten: "Cá tra (Pangasianodon hypophthalmus)"
-    an_toan: null
-    canh_bao_thap: null
-    canh_bao_cao: null
-    nguy_hiem_duoi: null
-    nguy_hiem_tren: null
-    nguon_tham_khao: ""
-
-  lua:
-    ten: "Lúa (Oryza sativa)"
-    an_toan: null
-    canh_bao_thap: null
-    canh_bao_cao: null
-    nguy_hiem_duoi: null
-    nguy_hiem_tren: null
-    nguon_tham_khao: ""
+  tom_the_chan_trang:
+    ten: "Tôm thẻ chân trắng (Litopenaeus vannamei)"
+    nhom: "Thủy sản"
+    an_toan: [10.0, 25.0]
+    canh_bao_thap: [2.0, 10.0]
+    canh_bao_cao: [25.0, 40.0]
+    nguy_hiem_duoi: 2.0
+    nguy_hiem_tren: 40.0
+    ghi_chu: "Khoảng chịu đựng: 2–40‰. Khoảng 15‰ cho tăng trọng vượt trội (một nguồn)."
+    nguon_tham_khao: "giongthuysannghean.gov.vn; maydochuyendung.com; tapdoangreenbio.vn"
 
   sau_rieng:
     ten: "Cây sầu riêng (Durio zibethinus)"
-    an_toan: null
+    nhom: "Cây trồng"
+    an_toan: [0.0, 0.5]
+    canh_bao_thap: null
+    canh_bao_cao: [0.5, 1.0]
+    nguy_hiem_duoi: null
+    nguy_hiem_tren: 1.0
+    ghi_chu: "Chịu được <1‰ (nhóm mẫn cảm). Tưới bình thường khi <0,5‰; hạn chế tưới >0,5‰ khi ra hoa, mang quả."
+    nguon_tham_khao: "khuyennongvn.gov.vn (phòng chống hạn mặn sầu riêng; tg-han-man-lua-in)"
+
+  chom_chom_mang_cut:
+    ten: "Chôm chôm, măng cụt"
+    nhom: "Cây trồng"
+    an_toan: [0.0, 0.5]
     canh_bao_thap: null
     canh_bao_cao: null
     nguy_hiem_duoi: null
-    nguy_hiem_tren: null
-    nguon_tham_khao: ""
+    nguy_hiem_tren: 0.5
+    ghi_chu: "pH thích hợp: 4,5 – 6,5. Độ mặn: Dưới 0,5‰ (rất mẫn cảm). Không tưới >0,5‰."
+    nguon_tham_khao: "khuyennongvn.gov.vn"
+
+  cay_an_trai_man_cam:
+    ten: "Bơ, chuối, khế, nhãn, đu đủ, chanh dây, bòn bon"
+    nhom: "Cây trồng"
+    an_toan: [0.0, 0.5]
+    canh_bao_thap: null
+    canh_bao_cao: [0.5, 1.0]
+    nguy_hiem_duoi: null
+    nguy_hiem_tren: 1.0
+    ghi_chu: "pH thích hợp: 5,5 – 6,5 (riêng bơ chịu được từ 5,0). Độ mặn: Dưới 0,5 – 1‰ (nhóm mẫn cảm)."
+    nguon_tham_khao: "Bản tin Khuyến nông số 3-2026"
+
+  cay_an_trai_noi_chung:
+    ten: "Cây ăn trái nói chung"
+    nhom: "Cây trồng"
+    an_toan: [0.0, 1.0]
+    canh_bao_thap: null
+    canh_bao_cao: [1.0, 2.0]
+    nguy_hiem_duoi: null
+    nguy_hiem_tren: 2.0
+    ghi_chu: "pH thích hợp: 5,5 – 6,5. Độ mặn: Dưới 1 – 2‰ (tùy loại chịu mặn trung bình)."
+    nguon_tham_khao: "khuyennongvn.gov.vn"
+
+  lua:
+    ten: "Lúa (Oryza sativa)"
+    nhom: "Cây trồng"
+    an_toan: [0.0, 1.0]
+    canh_bao_thap: null
+    canh_bao_cao: [1.0, 4.0]
+    nguy_hiem_duoi: null
+    nguy_hiem_tren: 4.0
+    ghi_chu: "Nước tưới: <1‰ an toàn; 1–4‰ cảnh báo giảm năng suất (giai đoạn mạ, đẻ nhánh, trổ bông rất nhạy >1,5–2‰); >4‰ không tưới lúa cao sản. Tham chiếu đất (FAO Annex 1): ECe đất 3 dS/m là ngưỡng bắt đầu giảm năng suất (~12% cho mỗi 1 dS/m vượt ngưỡng)."
+    nguon_tham_khao: "FAO Annex 1 (fao.org/4/Y4263E/y4263e0e.htm); PMC8000697; seikoagri.com.vn; khuyennongvn.gov.vn (Cục Trồng trọt — phòng chống hạn mặn lúa ĐBSCL)"
+    giai_doan:
+      - ten: "Mạ, đẻ nhánh, trổ bông"
+        an_toan: [0.0, 1.0]
+        canh_bao_thap: null
+        canh_bao_cao: [1.0, 2.0]
+        nguy_hiem_duoi: null
+        nguy_hiem_tren: 2.0
+        ghi_chu: "Giai đoạn mạ, đẻ nhánh, làm đòng, trổ bông rất nhạy mặn; hạn chế tưới nước >1,5–2‰."
+        nguon_tham_khao: "khuyennongvn.gov.vn (Cục Trồng trọt); FAO Annex 1"
+
+  ca_tra:
+    ten: "Cá tra (Pangasianodon hypophthalmus)"
+    nhom: "Thủy sản"
+    an_toan: [0.0, 5.0]
+    canh_bao_thap: null
+    canh_bao_cao: [5.0, 12.0]
+    nguy_hiem_duoi: null
+    nguy_hiem_tren: 12.0
+    ghi_chu: "Cá nước ngọt; sinh trưởng bình thường ≤4–5‰; có thể chịu 5–12‰ nếu thích nghi dần (điểm đẳng áp ~9‰; dòng chọn lọc ĐH Cần Thơ tăng trưởng tốt đến 8–10‰); >12‰ gây stress thẩm thấu nặng, 15–20‰ gây chết cao."
+    nguon_tham_khao: "Nguyen et al. (2014), DOI: 10.1007/s10695-014-9972-1; Schmitz et al. (2016), DOI: 10.1016/j.fsi.2016.06.031; Yên et al. (2022), ĐH Cần Thơ, DOI: 10.22144/ctu.jvn.2022.194"
 
   cua_bien:
     ten: "Cua biển (Scylla spp.)"
-    an_toan: null
-    canh_bao_thap: null
-    canh_bao_cao: null
-    nguy_hiem_duoi: null
-    nguy_hiem_tren: null
-    nguon_tham_khao: ""
+    nhom: "Thủy sản"
+    an_toan: [10.0, 25.0]
+    canh_bao_thap: [5.0, 10.0]
+    canh_bao_cao: [25.0, 35.0]
+    nguy_hiem_duoi: 5.0
+    nguy_hiem_tren: 35.0
+    ghi_chu: "Khoảng chịu đựng rộng 2–38‰; tối ưu nuôi thương phẩm 10–25‰. Ở 0–5‰ tăng trưởng kém và tỷ lệ chết cao (FAO 567); >35‰ làm giảm lột xác, chậm lớn."
+    nguon_tham_khao: "Shelley & Lovatelli (2011), FAO Fisheries and Aquaculture Technical Paper No. 567; khuyennongangiang.com.vn; thuysanvietnam.com.vn; tepbac.com"

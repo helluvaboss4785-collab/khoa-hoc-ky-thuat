@@ -20,7 +20,7 @@ from sim.synth import sinh_du_lieu_hieu_chuan_mo_phong
 
 
 def _tao_df_thiet_ke_day_du(
-    muc_S: tuple[float, ...] = (0.0, 5.0, 10.0, 15.0, 25.0, 35.0),
+    muc_S: tuple[float, ...] = (0.0, 5.0, 10.0, 15.0, 25.0, 35.0, 45.0),
     muc_T: tuple[float, ...] = (20.0, 25.0, 30.0),
     so_lan_lap: int = 3,
     co_T_tc: bool = False,

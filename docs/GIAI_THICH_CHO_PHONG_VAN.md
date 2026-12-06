@@ -54,15 +54,15 @@
 
 1. **Tạo bộ dữ liệu hiệu chuẩn mô phỏng:** Gọi `sinh_du_lieu_hieu_chuan_mo_phong` với `seed=42` và dựng mô hình qua `dung_duong_chuan` -> chọn đường chuẩn bậc 2 (`bac=2`).
 2. **Tạo ảnh 2 vạch mô phỏng:** `ThamSoMoPhong` tại $S = 15.0\,‰$, $T = 25.0\,^\circ\text{C}$, $T_{\text{tc}} = 25.0\,^\circ\text{C}$, `seed=42` qua `sinh_anh_hai_vach_mo_phong` cho giá trị lí thuyết `delta_y_ly_thuyet_px = 75.448039` px.
-3. **Đo tâm 2 vạch bằng Gauss cột:** Gọi `do_delta_y_tu_anh` (không vẽ ảnh đánh dấu qua tham số `tao_anh_ve`) tại cột tham chiếu `x_ref = 200.0`:
-   - Vạch tham chiếu (`vach_tham_chieu`): `y_tam = 79.999259` px
-   - Vạch mẫu (`vach_mau`): `y_tam = 155.443027` px
-   - Hiệu vi sai đo được: `delta_y_px = 75.443769` px (sai lệch so với lí thuyết khoảng $-0.0043$ px), bất định đo $\sigma_{\Delta y} =$ `sai_so_delta_y_px = 0.006078` px.
-4. **Giải ngược độ mặn và tính bất định:** Gọi `uoc_luong_do_man` trên `MoHinhHieuChuan` bậc `2` với `delta_y_px = 75.443769`, $T = 25.0\,^\circ\text{C}$, $T_{\text{tham\_chieu}} = 25.0\,^\circ\text{C}$:
-   - Độ mặn ước lượng: `S_ppt = 15.000275` ‰
+3. **Đo tâm 2 vạch bằng Gauss cột:** Gọi `do_delta_y_tu_anh` (không vẽ ảnh đánh dấu qua tham số `tao_anh_ve`) tại cột tham chiếu `x_ref = 200.5`:
+   - Vạch tham chiếu (`vach_tham_chieu`): `y_tam = 80.004246` px
+   - Vạch mẫu (`vach_mau`): `y_tam = 155.448047` px
+   - Hiệu vi sai đo được: `delta_y_px = 75.443801` px (sai lệch so với lí thuyết khoảng $-0.0042$ px), bất định đo $\sigma_{\Delta y} =$ `sai_so_delta_y_px = 0.006071` px.
+4. **Giải ngược độ mặn và tính bất định:** Gọi `uoc_luong_do_man` trên `MoHinhHieuChuan` bậc `2` với `delta_y_px = 75.443801`, $T = 25.0\,^\circ\text{C}$, $T_{\text{tham\_chieu}} = 25.0\,^\circ\text{C}$:
+   - Độ mặn ước lượng: `S_ppt = 15.000281` ‰
    - Bất định chuẩn ($1\sigma$): `u_S_ppt = 0.009355` ‰
    - Bất định mở rộng ($k = 2$): `U_S_ppt = 0.018711` ‰
-   - Kết quả minh họa (MÔ PHỎNG): $S = 15.000275 \pm 0.018711\,‰$.
+   - Kết quả minh họa (MÔ PHỎNG): $S = 15.000281 \pm 0.018711\,‰$.
 
 ---
 

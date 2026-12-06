@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import base64
 import subprocess
 import sys
@@ -18,12 +19,15 @@ if str(ROOT) not in sys.path:
 
 from app import web_app
 from core import calibration as cal
+from core import optics as op
 from core.measure import AnhKhongHoTroDinhDangError, nhan_dien_dinh_dang_anh_bytes
 from sim.synth import ThamSoMoPhong, sinh_anh_hai_vach_mo_phong, sinh_du_lieu_hieu_chuan_mo_phong
 
 
 def _tao_bo_72_dong_x0(seed: int = 42) -> pd.DataFrame:
+    cfg = replace(op.CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
     df = sinh_du_lieu_hieu_chuan_mo_phong(
+        cfg=cfg,
         muc_S=(0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0),
         muc_T=(20.0, 25.0, 30.0),
         so_lan_lap=3,

@@ -1,14 +1,14 @@
 /* Service Worker hỗ trợ chế độ Offline (PWA) cho Web App Đo Độ Mặn Vi Sai */
-const CACHE_STATIC = "salinity-static-v11";
-const CACHE_DATA = "salinity-data-v1";
+const CACHE_STATIC = "salinity-static-v20";
+const CACHE_DATA = "salinity-data-v2";
 
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
   "/favicon.ico",
-  "/static/styles.css?v=11",
-  "/static/app.js?v=11",
-  "/static/logo.svg?v=11",
+  "/static/styles.css?v=18",
+  "/static/app.js?v=18",
+  "/static/logo.svg?v=18",
   "/static/favicon.png",
 ];
 

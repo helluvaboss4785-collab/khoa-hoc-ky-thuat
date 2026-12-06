@@ -1,0 +1,51 @@
+{
+  "bac": 1,
+  "hang": [
+    "1",
+    "S"
+  ],
+  "he_so": [
+    0.8126868909090892,
+    0.5806337115151515
+  ],
+  "hiep_phuong_sai": [
+    [
+      0.20428883129390743,
+      -0.006451226251386507
+    ],
+    [
+      -0.0064512262513865505,
+      0.0002867211667282887
+    ]
+  ],
+  "s_res_px": 0.7690009144188925,
+  "bac_tu_do": 8,
+  "T_ref": 25.0,
+  "co_bu_nhiet": false,
+  "S_min": 0.0,
+  "S_max": 45.0,
+  "T_min": 25.0,
+  "T_max": 25.0,
+  "so_diem": 10,
+  "R2": 0.9932422760966477,
+  "RMSE_px": 0.6878153277600567,
+  "la_mo_phong": false,
+  "nguon_du_lieu": "THUC_TE",
+  "co_bu_chenh_T": false,
+  "D_min": 0.0,
+  "D_max": 0.0,
+  "gia_dinh_can_bang_nhiet": false,
+  "don_vi_y": "px",
+  "id_thiet_bi": [
+    "TB_KHKT_01"
+  ],
+  "id_dien_thoai": [
+    "DT_CHINH"
+  ],
+  "ngay_tao": "2026-12-06T20:53:31",
+  "so_dong_loai": 0,
+  "so_dong_dung": 10,
+  "NGUON": "THUC_TE",
+  "da_xac_nhan_thuc_te": true,
+  "nhan": "ĐÃ HIỆU CHUẨN (dữ liệu đo thật)"
+}

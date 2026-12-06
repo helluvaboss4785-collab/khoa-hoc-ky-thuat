@@ -161,15 +161,31 @@ function niceTicks(minV, maxV, count = 5) {
   return { min: minV, max: maxV, step, ticks };
 }
 
+function getChartTheme() {
+  const cs = getComputedStyle(document.documentElement);
+  const val = (name, fb) => cs.getPropertyValue(name).trim() || fb;
+  return {
+    bg: val("--chart-bg", "#ffffff"),
+    grid: val("--chart-grid", "#dce4e9"),
+    axis: val("--chart-axis", "#94a5b0"),
+    ink: val("--chart-ink", "#111c24"),
+    muted: val("--chart-muted", "#52626d"),
+    shadow: val("--chart-shadow", "rgba(17, 28, 36, 0.16)"),
+    sans: val("--font-sans", "sans-serif"),
+    mono: val("--font-mono", "monospace"),
+  };
+}
+
 function drawXYChart(canvas, tooltipEl, opts) {
   if (!canvas || !canvas.offsetParent) return;
   const { ctx, width, height } = setupCanvas(canvas);
+  const th = getChartTheme();
   const pad = { top: 28, right: 18, bottom: 42, left: 56 };
   const pw = width - pad.left - pad.right;
   const ph = height - pad.top - pad.bottom;
 
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = th.bg;
   ctx.fillRect(0, 0, width, height);
 
   const series = opts.series || [];
@@ -197,8 +213,8 @@ function drawXYChart(canvas, tooltipEl, opts) {
     }
   }
   if (!hasData) {
-    ctx.fillStyle = "#64748b";
-    ctx.font = "600 13px sans-serif";
+    ctx.fillStyle = th.muted;
+    ctx.font = `600 13px ${th.sans}`;
     ctx.textAlign = "center";
     ctx.fillText(opts.emptyText || "Chưa có dữ liệu biểu đồ", width / 2, height / 2);
     return;
@@ -224,7 +240,7 @@ function drawXYChart(canvas, tooltipEl, opts) {
   // Lưới & trục
   const xt = niceTicks(xMin, xMax, 5);
   const yt = niceTicks(yMin, yMax, 5);
-  ctx.strokeStyle = "#e2e8f0";
+  ctx.strokeStyle = th.grid;
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 3]);
   for (const xv of xt.ticks) {
@@ -244,7 +260,7 @@ function drawXYChart(canvas, tooltipEl, opts) {
   ctx.setLineDash([]);
 
   // Khung trục
-  ctx.strokeStyle = "#94a3b8";
+  ctx.strokeStyle = th.axis;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(pad.left, pad.top);
@@ -253,8 +269,8 @@ function drawXYChart(canvas, tooltipEl, opts) {
   ctx.stroke();
 
   // Nhãn tick trục
-  ctx.fillStyle = "#475569";
-  ctx.font = "600 10.5px sans-serif";
+  ctx.fillStyle = th.muted;
+  ctx.font = `600 10.5px ${th.mono}`;
   ctx.textAlign = "center";
   for (const xv of xt.ticks) {
     const label = opts.xFormatter ? opts.xFormatter(xv) : formatTickVal(xv, xt.step);
@@ -266,8 +282,8 @@ function drawXYChart(canvas, tooltipEl, opts) {
   }
 
   // Nhãn trục X & Y & Tiêu đề
-  ctx.fillStyle = "#0b1d3a";
-  ctx.font = "700 11.5px sans-serif";
+  ctx.fillStyle = th.ink;
+  ctx.font = `700 11.5px ${th.sans}`;
   ctx.textAlign = "center";
   if (opts.title) ctx.fillText(opts.title, pad.left + pw / 2, 16);
   if (opts.xLabel) ctx.fillText(opts.xLabel, pad.left + pw / 2, height - 6);
@@ -389,17 +405,19 @@ function drawXYChart(canvas, tooltipEl, opts) {
   // Legend gọn ở góc trên phải
   const legendItems = series.filter((s) => s.label && s.type !== "band").slice(0, 6);
   if (legendItems.length) {
-    ctx.font = "600 10px sans-serif";
+    ctx.font = `600 10.5px ${th.sans}`;
     const ly = pad.top + 8;
     let lx = pad.left + 10;
     for (const item of legendItems) {
       const tw = ctx.measureText(item.label).width;
       if (lx + tw + 26 > width - 10) break;
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillStyle = th.bg;
+      ctx.globalAlpha = 0.9;
       ctx.fillRect(lx - 3, ly - 9, tw + 22, 15);
-      ctx.fillStyle = item.color || "#0b1d3a";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = item.color || th.ink;
       ctx.fillRect(lx, ly - 4, 10, 4);
-      ctx.fillStyle = "#1e293b";
+      ctx.fillStyle = th.ink;
       ctx.textAlign = "left";
       ctx.fillText(item.label, lx + 14, ly);
       lx += tw + 28;
@@ -455,20 +473,21 @@ function drawXYChart(canvas, tooltipEl, opts) {
 function drawHorizontalBarChart(canvas, tooltipEl, opts) {
   if (!canvas || !canvas.offsetParent) return;
   const { ctx, width, height } = setupCanvas(canvas);
+  const th = getChartTheme();
   const bars = opts.bars || [];
   const pad = { top: 28, right: 64, bottom: 32, left: 162 };
   const pw = Math.max(80, width - pad.left - pad.right);
   const ph = height - pad.top - pad.bottom;
 
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = th.bg;
   ctx.fillRect(0, 0, width, height);
 
   if (!bars.length) return;
   const maxVal = Math.max(0.01, ...bars.map((b) => b.value)) * 1.15;
 
-  ctx.fillStyle = "#0b1d3a";
-  ctx.font = "700 11.5px sans-serif";
+  ctx.fillStyle = th.ink;
+  ctx.font = `700 11.5px ${th.sans}`;
   ctx.textAlign = "center";
   ctx.fillText(opts.title || "", pad.left + pw / 2, 16);
 
@@ -476,24 +495,35 @@ function drawHorizontalBarChart(canvas, tooltipEl, opts) {
   bars.forEach((b, idx) => {
     const cy = pad.top + idx * rowH + rowH * 0.2;
     const bh = Math.max(14, rowH * 0.58);
-    const bw = (b.value / maxVal) * pw;
+    const bw = Math.max(3, (b.value / maxVal) * pw);
 
-    // 2.5D Shadow ledge dưới thanh
-    ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
-    ctx.fillRect(pad.left, cy + 3, Math.max(2, bw), bh);
+    ctx.fillStyle = th.shadow;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(pad.left, cy + 3, bw, bh, 4);
+    } else {
+      ctx.rect(pad.left, cy + 3, bw, bh);
+    }
+    ctx.fill();
 
-    ctx.fillStyle = b.color || "#14b8a6";
-    ctx.fillRect(pad.left, cy, Math.max(2, bw), bh);
+    ctx.fillStyle = b.color || "#0d7480";
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(pad.left, cy, bw, bh, 4);
+    } else {
+      ctx.rect(pad.left, cy, bw, bh);
+    }
+    ctx.fill();
 
-    ctx.fillStyle = "#334155";
-    ctx.font = "600 10.5px sans-serif";
+    ctx.fillStyle = th.muted;
+    ctx.font = `600 10.5px ${th.sans}`;
     ctx.textAlign = "right";
     ctx.fillText(b.label, pad.left - 8, cy + bh / 2 + 4);
 
-    ctx.fillStyle = "#0b1d3a";
-    ctx.font = "700 10.5px monospace";
+    ctx.fillStyle = th.ink;
+    ctx.font = `700 10.5px ${th.mono}`;
     ctx.textAlign = "left";
-    ctx.fillText(`${b.value.toFixed(4)} ‰`, pad.left + Math.max(4, bw) + 6, cy + bh / 2 + 4);
+    ctx.fillText(`${b.value.toFixed(4)} ‰`, pad.left + bw + 6, cy + bh / 2 + 4);
   });
 
   if (tooltipEl) tooltipEl.style.display = "none";
@@ -592,10 +622,10 @@ function updateThermometerCalStatusUI(info) {
   const el = $("#t1-thermometer-cal-status");
   if (!el || !info) return;
   if (info.da_hieu_chuan) {
-    el.style.color = "#0f766e";
+    el.style.color = "var(--ok)";
     el.textContent = info.thong_bao || `Đã hiệu chuẩn chéo nhiệt kế (${fmt(info.offset_C, 3)} ± ${fmt(info.sigma_offset_C, 3)} °C, ${info.ngay}, ${info.nguoi_thuc_hien})`;
   } else {
-    el.style.color = "#b45309";
+    el.style.color = "var(--warn)";
     el.textContent = info.thong_bao || "Chưa hiệu chuẩn chéo hai nhiệt kế: chênh lệch cố định giữa 2 đầu đo có thể gây chặn oan hoặc tăng bất định.";
   }
 }
@@ -618,7 +648,7 @@ async function openAssumptionsPanel() {
     if (tbody && Array.isArray(data.danh_sach)) {
       tbody.innerHTML = data.danh_sach.map((it) => `
         <tr>
-          <td><b>${esc(it.ten_tham_so)}</b><br><code style="font-size:0.75rem; color:#64748b;">${esc(it.ma)}</code></td>
+          <td><b>${esc(it.ten_tham_so)}</b><br><code style="font-size:0.75rem; color:var(--muted);">${esc(it.ma)}</code></td>
           <td>${esc(it.nhom)}</td>
           <td><code>${esc(it.gia_tri_hien_tai)}</code></td>
           <td>${esc(it.trang_thai)}</td>
@@ -696,14 +726,67 @@ function updateModelBadges(mh, qh, logCount) {
   }
 }
 
+function _buildGroupedSpeciesOptions(list) {
+  const groups = new Map();
+  for (const s of list || []) {
+    const g = (s.nhom || "").trim() || "Khác";
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(s);
+  }
+  if (groups.size <= 1) {
+    return (list || []).map((s) => `<option value="${esc(s.ma_loai)}">${esc(s.ten_hien_thi)}</option>`).join("");
+  }
+  const order = ["Thủy sản", "Cây trồng"];
+  const sortedKeys = Array.from(groups.keys()).sort((a, b) => {
+    const ia = order.indexOf(a);
+    const ib = order.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b, "vi");
+  });
+  return sortedKeys
+    .map((g) => {
+      const opts = groups.get(g).map((s) => `<option value="${esc(s.ma_loai)}">${esc(s.ten_hien_thi)}</option>`).join("");
+      return `<optgroup label="${esc(g)}">${opts}</optgroup>`;
+    })
+    .join("");
+}
+
+function updateTab2StageOptions(maLoai) {
+  const grp = $("#t2-stage-group");
+  const sel = $("#t2-stage-select");
+  if (!grp || !sel) return;
+  const list = STATE.bootstrap?.danh_sach_loai || [];
+  const info = list.find((s) => s.ma_loai === maLoai);
+  const stages = Array.isArray(info?.giai_doan) ? info.giai_doan : [];
+  if (!stages.length) {
+    grp.style.display = "none";
+    sel.innerHTML = `<option value="">Mặc định (phổ biến)</option>`;
+    sel.value = "";
+    return;
+  }
+  const prev = sel.value;
+  sel.innerHTML =
+    `<option value="">Mặc định (phổ biến)</option>` +
+    stages.map((gd) => `<option value="${esc(gd.ten_giai_doan)}">${esc(gd.ten_giai_doan)} (${esc(gd.an_toan_str)})</option>`).join("");
+  if (prev && stages.some((gd) => gd.ten_giai_doan === prev)) {
+    sel.value = prev;
+  } else {
+    sel.value = "";
+  }
+  grp.style.display = "block";
+}
+
 function populateSpeciesDropdowns(list) {
-  const html = list.map((s) => `<option value="${esc(s.ma_loai)}">${esc(s.ten_hien_thi)}</option>`).join("");
+  const html = _buildGroupedSpeciesOptions(list);
   const cur1 = $("#t1-species-select").value;
   const cur2 = $("#t2-species-select").value;
   $("#t1-species-select").innerHTML = html;
   $("#t2-species-select").innerHTML = html;
   if (cur1 && list.some((s) => s.ma_loai === cur1)) $("#t1-species-select").value = cur1;
   if (cur2 && list.some((s) => s.ma_loai === cur2)) $("#t2-species-select").value = cur2;
+  updateTab2StageOptions($("#t2-species-select").value);
 
   const editSel = $("#t2-edit-preset");
   if (editSel) {
@@ -893,6 +976,15 @@ async function runMeasure(opts) {
     updateCoachBar();
   } catch (err) {
     if (isAbortError(err) || seq !== STATE.measureSeq) return;
+    const readoutEl = $("#scale-readout");
+    if (readoutEl && !STATE.pickingScale && STATE.scalePoints.length >= 2) {
+      const p1 = STATE.scalePoints[0], p2 = STATE.scalePoints[1];
+      const distPx = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const scaleMm = Number($("#scale-mm")?.value || 0);
+      readoutEl.textContent = scaleMm > 0
+        ? `Thang: ${fmt(distPx / scaleMm, 2)} px/mm (${fmt(distPx, 1)} px / ${scaleMm} mm) — chưa đo được Δy (${err.message})`
+        : "Đã chọn 2 điểm trên ảnh — hãy nhập khoảng cách thật (mm) > 0 để tính thang px/mm.";
+    }
     if (STATE.imgMode !== "sim") {
       showMeasureError(err.message);
     } else {
@@ -951,6 +1043,8 @@ function renderMeasureResults(d) {
       readoutEl.textContent = parts.join(" • ");
     } else if (STATE.scalePoints.length === 0) {
       readoutEl.textContent = "Chưa chọn thang px/mm (nhấn \"Chọn 2 điểm trên ảnh\" rồi click 2 điểm trên thước chuẩn).";
+    } else if (STATE.scalePoints.length >= 2 && Number($("#scale-mm")?.value || 0) <= 0) {
+      readoutEl.textContent = "Đã chọn 2 điểm trên ảnh — hãy nhập khoảng cách thật (mm) > 0 để tính thang px/mm.";
     }
   }
 
@@ -980,12 +1074,13 @@ function renderMeasureResults(d) {
     vBox.className = "banner-25d danger";
     vBox.innerHTML = `<div class="banner-icon">°C</div><div><b>CHƯA ĐO NHIỆT ĐỘ — KHÔNG PHÂN LOẠI LOÀI</b><br>Chênh nhiệt độ giữa hai ngăn gây sai lệch lớn. Hãy nhập nhiệt độ mẫu (và ngăn tham chiếu nếu có) để đánh giá an toàn.</div>`;
   } else if (dg) {
-    const icon = dg.trang_thai === "KHONG_DANH_GIA_DUOC" ? "" : dg.trang_thai === "SAT_RANH_GIOI" ? "~" : "?";
+    const icon = dg.trang_thai === "AN_TOAN" ? "✓" : (dg.trang_thai === "CANH_BAO" || dg.trang_thai === "NGUY_HIEM") ? "!" : dg.trang_thai === "SAT_RANH_GIOI" ? "~" : "—";
+    const noteHtml = dg.ghi_chu ? `<div style="margin-top:4px; font-size:0.84rem; opacity:0.92;"><b>Ghi chú:</b> ${esc(dg.ghi_chu)}</div>` : "";
     vBox.className = `banner-25d ${statusToBannerCls(dg.trang_thai)}`;
-    vBox.innerHTML = `<div class="banner-icon">${icon}</div><div><b>${esc(dg.tieu_de)}</b><br>${esc(dg.loi_khuyen)}</div>`;
+    vBox.innerHTML = `<div class="banner-icon">${icon}</div><div><b>${esc(dg.tieu_de)}</b><br>${esc(dg.loi_khuyen)}${noteHtml}</div>`;
   } else {
     vBox.className = "banner-25d neutral";
-    vBox.innerHTML = `<div class="banner-icon"></div><div><b>KHÔNG ĐÁNH GIÁ ĐƯỢC</b><br>Chưa có ước lượng độ mặn hợp lệ để đối chiếu loài.</div>`;
+    vBox.innerHTML = `<div class="banner-icon">—</div><div><b>KHÔNG ĐÁNH GIÁ ĐƯỢC</b><br>Chưa có ước lượng độ mặn hợp lệ để đối chiếu loài.</div>`;
   }
 
   // Cảnh báo chất lượng & mô hình (phân cấp theo thong_tin / can_than / nghiem_trong)
@@ -1069,7 +1164,7 @@ function renderMeasureResults(d) {
         const icon = cb.da_on_dinh ? "✓" : "...";
         const tgSec = Number(cb.thoi_gian_da_cho_s || 0);
         const tgStr = `Thời gian theo dõi: ${fmt(tgSec, 0)} s (${fmt(tgSec / 60, 1)} phút) • Trạng thái: ${cb.da_on_dinh ? "Đã ổn định" : "Chưa ổn định"}`;
-        const noteStr = cb.ghi_chu_giam_bat_dinh ? `<br><span style="font-size:0.78rem; color:#475569;">${esc(cb.ghi_chu_giam_bat_dinh)}</span>` : "";
+        const noteStr = cb.ghi_chu_giam_bat_dinh ? `<br><span style="font-size:0.78rem; color:var(--muted);">${esc(cb.ghi_chu_giam_bat_dinh)}</span>` : "";
         thVerd.innerHTML = `<div class="banner-25d ${cls}"><div class="banner-icon">${icon}</div><div><b>${esc(tgStr)}</b><br>${esc(cb.khuyen_nghi)}${noteStr}</div></div>`;
       }
       const ptsRaw = cb.thoi_gian_hop_le_s.map((tVal, idx) => ({ x: tVal, y: cb.delta_y_hop_le_px[idx] }));
@@ -1164,7 +1259,7 @@ function drawTab1Charts(d) {
       dung_dich_chuan: "Dung dịch chuẩn NaCl",
     };
     const descMap = km.mo_ta_thanh_phan_bat_dinh || {};
-    const colors = ["#14b8a6", "#1b4965", "#f59e0b", "#e5383b", "#8b5cf6", "#ec4899"];
+    const colors = ["#0d7480", "#1f3a52", "#d97706", "#c81e24", "#0f766e", "#52626d"];
     const bars = Object.entries(km.thanh_phan_bat_dinh).map(([k, v], i) => {
       const base = mapLabel[k] || k;
       const isTh = String(descMap[k] || "").includes("LÍ THUYẾT");
@@ -1255,34 +1350,78 @@ async function saveMeasurementToLog() {
 /* ==========================================================================
    TAB 2: CẢNH BÁO AN TOÀN THEO LOÀI (CÓ DỰ PHÒNG OFFLINE + CHỈNH NGƯỠNG)
    ========================================================================== */
+function _resolveSpeciesTarget(info, giaiDoan) {
+  const gdName = (giaiDoan || "").trim();
+  if (gdName && Array.isArray(info.giai_doan)) {
+    const found = info.giai_doan.find((gd) => (gd.ten_giai_doan || "").toLowerCase() === gdName.toLowerCase());
+    if (found) {
+      return {
+        target: found,
+        displayName: `${info.ten_hien_thi} (${found.ten_giai_doan})`,
+      };
+    }
+  }
+  return { target: info, displayName: info.ten_hien_thi };
+}
+
+function _upperToleranceLimit(target) {
+  if (
+    (target.an_toan_min === null || target.an_toan_min === undefined) &&
+    (target.an_toan_max === null || target.an_toan_max === undefined) &&
+    (target.nguy_hiem_duoi === null || target.nguy_hiem_duoi === undefined) &&
+    !Array.isArray(target.canh_bao_thap)
+  ) {
+    if (Array.isArray(target.canh_bao_cao) && target.canh_bao_cao.length >= 2) return Number(target.canh_bao_cao[0]);
+    if (target.nguy_hiem_tren !== null && target.nguy_hiem_tren !== undefined) return Number(target.nguy_hiem_tren);
+  }
+  return null;
+}
+
 function _zoneForPoint(val, info) {
   if (info.nguy_hiem_duoi !== null && info.nguy_hiem_duoi !== undefined && val < info.nguy_hiem_duoi) return "NGUY_HIEM_DUOI";
   if (info.nguy_hiem_tren !== null && info.nguy_hiem_tren !== undefined && val > info.nguy_hiem_tren) return "NGUY_HIEM_TREN";
   if (Array.isArray(info.canh_bao_thap) && val >= info.canh_bao_thap[0] && val < info.canh_bao_thap[1]) return "CANH_BAO_THAP";
   if (Array.isArray(info.canh_bao_cao) && val > info.canh_bao_cao[0] && val <= info.canh_bao_cao[1]) return "CANH_BAO_CAO";
   if (info.an_toan_min !== null && info.an_toan_max !== null && val >= info.an_toan_min && val <= info.an_toan_max) return "AN_TOAN";
+  const upper = _upperToleranceLimit(info);
+  if (upper !== null && val >= 0 && val <= upper) return "DUOI_NGUONG";
   return "CHUA_XAC_DINH";
 }
 
-function evalOneSpeciesLocal(sVal, info, uVal = 0) {
-  const nguon = (info.nguon_tham_khao || "").trim();
+function evalOneSpeciesLocal(sVal, info, uVal = 0, giaiDoan = "") {
+  const { target, displayName } = _resolveSpeciesTarget(info, giaiDoan);
+  const nguon = (target.nguon_tham_khao || "").trim();
+  const ghiChu = (target.ghi_chu || "").trim();
   const tv = "Liên hệ cán bộ khuyến nông/khuyến ngư để được tư vấn.";
   const uAbs = Math.max(0, Number(uVal) || 0);
   const valStr = uAbs > 0 ? `${sVal.toFixed(2)} ± ${uAbs.toFixed(2)} ‰` : `${sVal.toFixed(2)} ‰`;
   const hasRange =
-    (info.an_toan_min !== null && info.an_toan_max !== null) ||
-    Boolean(info.canh_bao_thap) ||
-    Boolean(info.canh_bao_cao) ||
-    (info.nguy_hiem_duoi !== null && info.nguy_hiem_duoi !== undefined) ||
-    (info.nguy_hiem_tren !== null && info.nguy_hiem_tren !== undefined);
-  if (!info.co_du_lieu_nguon || !nguon || !hasRange) {
+    (target.an_toan_min !== null && target.an_toan_max !== null) ||
+    Boolean(target.canh_bao_thap) ||
+    Boolean(target.canh_bao_cao) ||
+    (target.nguy_hiem_duoi !== null && target.nguy_hiem_duoi !== undefined) ||
+    (target.nguy_hiem_tren !== null && target.nguy_hiem_tren !== undefined);
+  if ((target.co_du_lieu_nguon || nguon) && !hasRange) {
+    const gcPrefix = ghiChu ? `${ghiChu} ` : "";
     return {
       ma_loai: info.ma_loai,
-      ten_loai: info.ten_hien_thi,
+      ten_loai: displayName,
+      trang_thai: "KHONG_DANH_GIA_DUOC",
+      tieu_de: "CHƯA CÓ NGƯỠNG THEO ‰ NƯỚC TƯỚI (XEM GHI CHÚ)",
+      loi_khuyen: `${gcPrefix}Giá trị đo: ${valStr}. Nguồn: ${nguon}. ${tv}`,
+      nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
+    };
+  }
+  if (!target.co_du_lieu_nguon || !nguon || !hasRange) {
+    return {
+      ma_loai: info.ma_loai,
+      ten_loai: displayName,
       trang_thai: "CHUA_CO_NGUON",
       tieu_de: "CHƯA CÓ NGUỒN THAM KHẢO",
-      loi_khuyen: `Đối tượng '${info.ten_hien_thi}' chưa có ngưỡng và nguồn trích dẫn trong config.yaml. Giá trị đo: ${valStr}. ${tv}`,
+      loi_khuyen: `Đối tượng '${displayName}' chưa có ngưỡng và nguồn trích dẫn trong config.yaml. Giá trị đo: ${valStr}. ${tv}`,
       nguon_tham_khao: "Chưa có nguồn tài liệu — yêu cầu người dùng điền vào config.yaml",
+      ghi_chu: ghiChu,
     };
   }
   const msg = (tt, khoang) =>
@@ -1290,12 +1429,12 @@ function evalOneSpeciesLocal(sVal, info, uVal = 0) {
   const sLo = sVal >= 0 ? Math.max(0, sVal - uAbs) : sVal - uAbs;
   const sHi = sVal + uAbs;
   if (uAbs > 0) {
-    const zLo = _zoneForPoint(sLo, info);
-    const zMid = _zoneForPoint(sVal, info);
-    const zHi = _zoneForPoint(sHi, info);
-    const bounds = [info.nguy_hiem_duoi, info.nguy_hiem_tren, info.an_toan_min, info.an_toan_max];
-    if (Array.isArray(info.canh_bao_thap)) bounds.push(...info.canh_bao_thap);
-    if (Array.isArray(info.canh_bao_cao)) bounds.push(...info.canh_bao_cao);
+    const zLo = _zoneForPoint(sLo, target);
+    const zMid = _zoneForPoint(sVal, target);
+    const zHi = _zoneForPoint(sHi, target);
+    const bounds = [target.nguy_hiem_duoi, target.nguy_hiem_tren, target.an_toan_min, target.an_toan_max];
+    if (Array.isArray(target.canh_bao_thap)) bounds.push(...target.canh_bao_thap);
+    if (Array.isArray(target.canh_bao_cao)) bounds.push(...target.canh_bao_cao);
     const crosses =
       zLo !== zHi ||
       zLo !== zMid ||
@@ -1304,101 +1443,133 @@ function evalOneSpeciesLocal(sVal, info, uVal = 0) {
       const rangeStr = `[${sLo.toFixed(2)} – ${sHi.toFixed(2)} ‰]`;
       return {
         ma_loai: info.ma_loai,
-        ten_loai: info.ten_hien_thi,
+        ten_loai: displayName,
         trang_thai: "SAT_RANH_GIOI",
         tieu_de: `SÁT RANH GIỚI: Khoảng ${rangeStr} bắt chéo ngưỡng`,
         loi_khuyen: msg(`SÁT RANH GIỚI (khoảng ${rangeStr})`, `${zLo} → ${zHi}`),
         nguon_tham_khao: nguon,
+        ghi_chu: ghiChu,
       };
     }
   }
-  if (info.nguy_hiem_duoi !== null && info.nguy_hiem_duoi !== undefined && sHi < info.nguy_hiem_duoi) {
-    const k = `< ${info.nguy_hiem_duoi} ‰`;
+  if (target.nguy_hiem_duoi !== null && target.nguy_hiem_duoi !== undefined && sHi < target.nguy_hiem_duoi) {
+    const k = `< ${target.nguy_hiem_duoi} ‰`;
     return {
-      ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "NGUY_HIEM",
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "NGUY_HIEM",
       tieu_de: `NGUY HIỂM: Dưới ngưỡng tham chiếu (${k})`,
       loi_khuyen: msg("NGUY HIỂM (dưới ngưỡng)", k),
       nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
     };
   }
-  if (info.nguy_hiem_tren !== null && info.nguy_hiem_tren !== undefined && sLo > info.nguy_hiem_tren) {
-    const k = `> ${info.nguy_hiem_tren} ‰`;
+  if (target.nguy_hiem_tren !== null && target.nguy_hiem_tren !== undefined && sLo > target.nguy_hiem_tren) {
+    const k = `> ${target.nguy_hiem_tren} ‰`;
     return {
-      ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "NGUY_HIEM",
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "NGUY_HIEM",
       tieu_de: `NGUY HIỂM: Vượt ngưỡng tham chiếu (${k})`,
       loi_khuyen: msg("NGUY HIỂM (vượt ngưỡng)", k),
       nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
     };
   }
-  if (Array.isArray(info.canh_bao_thap) && sLo >= info.canh_bao_thap[0] && sHi < info.canh_bao_thap[1]) {
-    const k = `${info.canh_bao_thap[0]} – ${info.canh_bao_thap[1]} ‰`;
+  if (Array.isArray(target.canh_bao_thap) && sLo >= target.canh_bao_thap[0] && sHi < target.canh_bao_thap[1]) {
+    const k = `${target.canh_bao_thap[0]} – ${target.canh_bao_thap[1]} ‰`;
     return {
-      ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "CANH_BAO",
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "CANH_BAO",
       tieu_de: `CẢNH BÁO THẤP (${k})`,
       loi_khuyen: msg("CẢNH BÁO THẤP", k),
       nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
     };
   }
-  if (Array.isArray(info.canh_bao_cao) && sLo > info.canh_bao_cao[0] && sHi <= info.canh_bao_cao[1]) {
-    const k = `${info.canh_bao_cao[0]} – ${info.canh_bao_cao[1]} ‰`;
+  if (Array.isArray(target.canh_bao_cao) && sLo > target.canh_bao_cao[0] && sHi <= target.canh_bao_cao[1]) {
+    const k = `${target.canh_bao_cao[0]} – ${target.canh_bao_cao[1]} ‰`;
     return {
-      ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "CANH_BAO",
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "CANH_BAO",
       tieu_de: `CẢNH BÁO CAO (${k})`,
       loi_khuyen: msg("CẢNH BÁO CAO", k),
       nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
     };
   }
-  if (info.an_toan_min !== null && info.an_toan_max !== null && sLo >= info.an_toan_min && sHi <= info.an_toan_max) {
-    const k = `${info.an_toan_min} – ${info.an_toan_max} ‰`;
+  if (target.an_toan_min !== null && target.an_toan_max !== null && sLo >= target.an_toan_min && sHi <= target.an_toan_max) {
+    const k = `${target.an_toan_min} – ${target.an_toan_max} ‰`;
     return {
-      ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "AN_TOAN",
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "AN_TOAN",
       tieu_de: `AN TOÀN: Nằm trong khoảng tham chiếu (${k})`,
       loi_khuyen: msg("AN TOÀN", k),
       nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
     };
   }
-  const zPt = _zoneForPoint(sVal, info);
-  if (zPt === "NGUY_HIEM_DUOI" || zPt === "NGUY_HIEM_TREN") {
-    const k = zPt === "NGUY_HIEM_DUOI" ? `< ${info.nguy_hiem_duoi} ‰` : `> ${info.nguy_hiem_tren} ‰`;
+  const upperOk = _upperToleranceLimit(target);
+  if (upperOk !== null && sLo >= 0 && sHi <= upperOk) {
+    const k = `≤ ${upperOk} ‰`;
     return {
-      ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "NGUY_HIEM",
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "AN_TOAN",
+      tieu_de: `DƯỚI NGƯỠNG CHỊU ĐỰNG (${k})`,
+      loi_khuyen: msg("DƯỚI NGƯỠNG CHỊU ĐỰNG (chưa có số liệu khoảng tốt nhất riêng)", k),
+      nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
+    };
+  }
+  const zPt = _zoneForPoint(sVal, target);
+  if (zPt === "NGUY_HIEM_DUOI" || zPt === "NGUY_HIEM_TREN") {
+    const k = zPt === "NGUY_HIEM_DUOI" ? `< ${target.nguy_hiem_duoi} ‰` : `> ${target.nguy_hiem_tren} ‰`;
+    return {
+      ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "NGUY_HIEM",
       tieu_de: `NGUY HIỂM (${k})`,
       loi_khuyen: msg("NGUY HIỂM", k),
       nguon_tham_khao: nguon,
+      ghi_chu: ghiChu,
     };
   }
   return {
-    ma_loai: info.ma_loai, ten_loai: info.ten_hien_thi, trang_thai: "CANH_BAO",
+    ma_loai: info.ma_loai, ten_loai: displayName, trang_thai: "CANH_BAO",
     tieu_de: "CHƯA XÁC ĐỊNH PHÂN VÙNG",
     loi_khuyen: msg("CHƯA XÁC ĐỊNH PHÂN VÙNG", "ngoài các khoảng cấu hình"),
     nguon_tham_khao: nguon,
+    ghi_chu: ghiChu,
   };
 }
 
-function buildLocalSpeciesEval(sVal, maLoai, uVal = 0) {
+function buildLocalSpeciesEval(sVal, maLoai, uVal = 0, giaiDoan = "") {
   const list = STATE.bootstrap?.danh_sach_loai || [];
   const info = list.find((s) => s.ma_loai === maLoai) || list[0];
   if (!info) return null;
-  const ev = evalOneSpeciesLocal(sVal, info, uVal);
+  const { target } = _resolveSpeciesTarget(info, giaiDoan);
+  const ev = evalOneSpeciesLocal(sVal, info, uVal, giaiDoan);
   let pho = null;
-  if (info.co_du_lieu_nguon && info.an_toan_min !== null && info.an_toan_max !== null) {
-    const sMax = info.s_max_scale || 40;
-    const nhDuoi = info.nguy_hiem_duoi !== null && info.nguy_hiem_duoi !== undefined ? info.nguy_hiem_duoi : 0;
-    const nhTren = info.nguy_hiem_tren !== null && info.nguy_hiem_tren !== undefined ? info.nguy_hiem_tren : info.an_toan_max;
+  const upperOk = _upperToleranceLimit(target);
+  const hasAt = target.an_toan_min !== null && target.an_toan_max !== null;
+  if ((target.co_du_lieu_nguon || (target.nguon_tham_khao || "").trim()) && (hasAt || upperOk !== null)) {
+    const effAtMin = hasAt ? target.an_toan_min : 0;
+    const effAtMax = hasAt ? target.an_toan_max : upperOk;
+    const maxThr = Math.max(
+      target.nguy_hiem_tren || 0,
+      effAtMax || 0,
+      Array.isArray(target.canh_bao_cao) ? target.canh_bao_cao[1] : 0
+    );
+    const sMax =
+      maxThr > 0 && maxThr <= 5
+        ? Math.max(2, Math.round(maxThr * 2.5 * 100) / 100, sVal * 1.15)
+        : Math.max(40, (target.nguy_hiem_tren || 0) * 1.25, (effAtMax || 0) * 1.5, sVal * 1.15);
+    const nhDuoi = target.nguy_hiem_duoi !== null && target.nguy_hiem_duoi !== undefined ? target.nguy_hiem_duoi : 0;
+    const nhTren = target.nguy_hiem_tren !== null && target.nguy_hiem_tren !== undefined ? target.nguy_hiem_tren : sMax;
     const clamped = Math.max(0, Math.min(sMax, sVal));
     pho = {
       s_max_scale: sMax,
-      p_cur: (clamped / sMax) * 100,
+      p_cur: Math.max(2, Math.min(98, (clamped / sMax) * 100)),
       w1: (nhDuoi / sMax) * 100,
-      w2: (Math.max(0, info.an_toan_min - nhDuoi) / sMax) * 100,
-      w3: (Math.max(0, info.an_toan_max - info.an_toan_min) / sMax) * 100,
-      w4: (Math.max(0, nhTren - info.an_toan_max) / sMax) * 100,
+      w2: (Math.max(0, effAtMin - nhDuoi) / sMax) * 100,
+      w3: (Math.max(0, effAtMax - effAtMin) / sMax) * 100,
+      w4: (Math.max(0, nhTren - effAtMax) / sMax) * 100,
       w5: (Math.max(0, sMax - nhTren) / sMax) * 100,
     };
   }
   const ma_tran = list.map((item) => {
     const r = evalOneSpeciesLocal(sVal, item, uVal);
-    return { ma_loai: item.ma_loai, ten_loai: item.ten_hien_thi, trang_thai: r.trang_thai, tieu_de: r.tieu_de, an_toan_str: item.an_toan_str };
+    return { ma_loai: item.ma_loai, ten_loai: item.ten_hien_thi, nhom: item.nhom || "", ghi_chu: item.ghi_chu || "", trang_thai: r.trang_thai, tieu_de: r.tieu_de, an_toan_str: item.an_toan_str };
   });
   return { S_ppt: sVal, U_ppt: uVal, chi_tiet: { ...ev, pho, info }, ma_tran };
 }
@@ -1412,7 +1583,7 @@ function renderSpeciesTab2Data(data, sVal, uVal = 0) {
       : ct.trang_thai === "NGUY_HIEM" ? "danger"
       : (ct.trang_thai === "SAT_RANH_GIOI" || ct.trang_thai === "KHONG_DANH_GIA_DUOC" || ct.trang_thai === "CHUA_CO_NGUON") ? "neutral"
       : "info";
-  const iconMain = ct.trang_thai === "SAT_RANH_GIOI" ? "~" : "";
+  const iconMain = ct.trang_thai === "AN_TOAN" ? "✓" : (ct.trang_thai === "CANH_BAO" || ct.trang_thai === "NGUY_HIEM") ? "!" : ct.trang_thai === "SAT_RANH_GIOI" ? "~" : "—";
   $("#t2-verdict-box").className = `banner-25d ${cls}`;
   $("#t2-verdict-box").innerHTML = `<div class="banner-icon">${iconMain}</div><div><b>${esc(ct.tieu_de)}</b><br>${esc(ct.loi_khuyen)}</div>`;
 
@@ -1421,8 +1592,8 @@ function renderSpeciesTab2Data(data, sVal, uVal = 0) {
     $("#t2-spectrum-container").innerHTML = `
       <div class="bio-spectrum-25d">
         <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <div style="font-weight:800; color:#0b1d3a;">Phổ thích nghi sinh học: <span style="color:#e5383b;">${esc(info.ten_hien_thi)}</span></div>
-          <div style="font-size:0.8rem; color:#475569;">Dải tối ưu: <b>${esc(info.an_toan_str)}</b></div>
+          <div style="font-weight:700; color:var(--ink);">Phổ thích nghi sinh học: <span style="color:var(--action);">${esc(info.ten_hien_thi)}</span></div>
+          <div style="font-size:0.8rem; color:var(--muted);">Dải tối ưu: <b>${esc(info.an_toan_str)}</b></div>
         </div>
         <div class="bio-pin-track">
           <div class="bio-pin" style="left:${p.p_cur.toFixed(1)}%;">Mẫu: ${fmt(sVal, 2)} ‰</div>
@@ -1447,7 +1618,9 @@ function renderSpeciesTab2Data(data, sVal, uVal = 0) {
     $("#t2-spectrum-container").innerHTML = "";
   }
 
-  $("#t2-citation-box").innerHTML = `<b>Nguồn tài liệu trích dẫn:</b> ${esc(ct.nguon_tham_khao)}`;
+  const gc = (ct.ghi_chu || "").trim();
+  const gcHtml = gc ? `<div style="margin-bottom:4px;"><b>Ghi chú:</b> ${esc(gc)}</div>` : "";
+  $("#t2-citation-box").innerHTML = `${gcHtml}<b>Nguồn tài liệu trích dẫn:</b> ${esc(ct.nguon_tham_khao)}`;
   $("#t2-matrix-body").innerHTML = (data.ma_tran || []).map((r) => {
     const icon = r.trang_thai === "AN_TOAN" ? "✓" : r.trang_thai === "CANH_BAO" ? "!" : r.trang_thai === "NGUY_HIEM" ? "!" : r.trang_thai === "SAT_RANH_GIOI" ? "~" : "•";
     return `<tr>
@@ -1463,14 +1636,15 @@ async function evaluateSpeciesTab2() {
   const sVal = Number($("#t2-s-input").value || 0);
   const uVal = Math.max(0, Number($("#t2-u-input")?.value || 0));
   const maLoai = $("#t2-species-select").value;
+  const giaiDoan = ($("#t2-stage-select")?.value || "").trim();
   $("#t2-s-chip").textContent = uVal > 0 ? `${fmt(sVal, 2)} ± ${fmt(uVal, 2)} ‰` : `${fmt(sVal, 1)} ‰`;
   try {
     if (!navigator.onLine) throw Object.assign(new Error("offline"), { offline: true });
-    const data = await apiPost("/api/species-eval", { S_ppt: sVal, U_ppt: uVal, ma_loai: maLoai }, "species");
+    const data = await apiPost("/api/species-eval", { S_ppt: sVal, U_ppt: uVal, ma_loai: maLoai, giai_doan: giaiDoan }, "species");
     renderSpeciesTab2Data(data, sVal, uVal);
   } catch (err) {
     if (isAbortError(err)) return;
-    const localData = buildLocalSpeciesEval(sVal, maLoai, uVal);
+    const localData = buildLocalSpeciesEval(sVal, maLoai, uVal, giaiDoan);
     if (localData) {
       renderSpeciesTab2Data(localData, sVal, uVal);
     } else {
@@ -1485,7 +1659,7 @@ function fillSpeciesEditForm(maLoai) {
     if (el) el.value = v === null || v === undefined ? "" : String(v);
   };
   if (!maLoai || maLoai === "__new__") {
-    ["#t2-sp-code", "#t2-sp-name", "#t2-sp-at-min", "#t2-sp-at-max", "#t2-sp-cbt-min", "#t2-sp-cbt-max", "#t2-sp-cbc-min", "#t2-sp-cbc-max", "#t2-sp-nh-duoi", "#t2-sp-nh-tren", "#t2-sp-source"]
+    ["#t2-sp-code", "#t2-sp-name", "#t2-sp-group", "#t2-sp-at-min", "#t2-sp-at-max", "#t2-sp-cbt-min", "#t2-sp-cbt-max", "#t2-sp-cbc-min", "#t2-sp-cbc-max", "#t2-sp-nh-duoi", "#t2-sp-nh-tren", "#t2-sp-note", "#t2-sp-source"]
       .forEach((id) => setVal(id, ""));
     return;
   }
@@ -1493,6 +1667,7 @@ function fillSpeciesEditForm(maLoai) {
   if (!info) return;
   setVal("#t2-sp-code", info.ma_loai);
   setVal("#t2-sp-name", info.ten_hien_thi);
+  setVal("#t2-sp-group", info.nhom || "");
   setVal("#t2-sp-at-min", info.an_toan_min);
   setVal("#t2-sp-at-max", info.an_toan_max);
   setVal("#t2-sp-cbt-min", info.canh_bao_thap ? info.canh_bao_thap[0] : "");
@@ -1501,6 +1676,7 @@ function fillSpeciesEditForm(maLoai) {
   setVal("#t2-sp-cbc-max", info.canh_bao_cao ? info.canh_bao_cao[1] : "");
   setVal("#t2-sp-nh-duoi", info.nguy_hiem_duoi);
   setVal("#t2-sp-nh-tren", info.nguy_hiem_tren);
+  setVal("#t2-sp-note", info.ghi_chu || "");
   setVal("#t2-sp-source", info.nguon_tham_khao);
 }
 
@@ -1512,6 +1688,7 @@ async function saveSpeciesConfig() {
   const payload = {
     ma_loai: $("#t2-sp-code").value.trim(),
     ten_hien_thi: $("#t2-sp-name").value.trim(),
+    nhom: $("#t2-sp-group")?.value?.trim() || "",
     an_toan_min: numOrNull("#t2-sp-at-min"),
     an_toan_max: numOrNull("#t2-sp-at-max"),
     canh_bao_thap_min: numOrNull("#t2-sp-cbt-min"),
@@ -1520,6 +1697,7 @@ async function saveSpeciesConfig() {
     canh_bao_cao_max: numOrNull("#t2-sp-cbc-max"),
     nguy_hiem_duoi: numOrNull("#t2-sp-nh-duoi"),
     nguy_hiem_tren: numOrNull("#t2-sp-nh-tren"),
+    ghi_chu: $("#t2-sp-note")?.value?.trim() || "",
     nguon_tham_khao: $("#t2-sp-source").value.trim(),
   };
   try {
@@ -1557,16 +1735,20 @@ async function saveOpticsConfig() {
 }
 
 function renderSpeciesFullTable(list) {
-  $("#t2-full-table-body").innerHTML = list.map((v) => `
+  $("#t2-full-table-body").innerHTML = list.map((v) => {
+    const nhomBadge = v.nhom ? ` <small style="color:var(--muted); font-weight:500;">(${esc(v.nhom)})</small>` : "";
+    return `
     <tr>
-      <td><b>${esc(v.ten_hien_thi)}</b></td>
+      <td><b>${esc(v.ten_hien_thi)}</b>${nhomBadge}</td>
       <td>${esc(v.an_toan_str)}</td>
       <td>${esc(v.cb_thap_str)}</td>
       <td>${esc(v.cb_cao_str)}</td>
       <td>${esc(v.nguy_hiem_str)}</td>
+      <td>${esc(v.ghi_chu || "—")}</td>
       <td>${esc(v.nguon_tham_khao || "Chưa có (Cần điền vào config.yaml)")}</td>
     </tr>
-  `).join("");
+  `;
+  }).join("");
 }
 
 /* ==========================================================================
@@ -1648,14 +1830,14 @@ async function loadLogs(_retry = false) {
       $("#t3-table-body").innerHTML = rows.map((r) => {
         const rate = r.toc_do_ppt_gio;
         const uRate = r.u_toc_do_ppt_gio;
-        let rateHtml = `<span style="color:#94a3b8;">—</span>`;
+        let rateHtml = `<span style="color:var(--muted);">—</span>`;
         if (rate !== null && rate !== undefined && Number.isFinite(Number(rate))) {
           const rNum = Number(rate);
           const sign = rNum >= 0 ? "+" : "";
           const txt = `${sign}${fmt(rNum, 2)} ± ${fmt(Number(uRate || 0), 2)}`;
           const over = rateThresh !== null && Math.abs(rNum) >= rateThresh;
           rateHtml = over
-            ? `<span style="color:#b91c1c; font-weight:700;" title="Vượt ngưỡng tự đặt (${rateThresh} ‰/giờ)">${txt}</span>`
+            ? `<span style="color:var(--danger); font-weight:700;" title="Vượt ngưỡng tự đặt (${rateThresh} ‰/giờ)">${txt}</span>`
             : txt;
         }
         return `
@@ -1872,7 +2054,7 @@ async function runDesignCheck() {
 function drawCalibrationCharts(data) {
   if (!data || !data.plot_data) return;
   const pd = data.plot_data;
-  const lineColors = ["#14b8a6", "#1b4965", "#f59e0b", "#8b5cf6", "#059669", "#64748b"];
+  const lineColors = ["#0d7480", "#1f3a52", "#d97706", "#c81e24", "#0f766e", "#52626d"];
   const curveSeries = (pd.curves || []).map((c, idx) => ({
     type: "line",
     color: lineColors[idx % lineColors.length],
@@ -1995,7 +2177,7 @@ function renderOpticsSvg(d) {
        <line x1="218" y1="108" x2="430" y2="${yMau.toFixed(1)}" stroke="#ff4d4f" stroke-width="2.5" opacity="0.92"/>`;
 
   $("#t5-svg-container").innerHTML = `
-    <div style="background:linear-gradient(135deg,#071326 0%,#0b1d3a 100%); border-radius:16px; padding:12px 14px; border:1.5px solid rgba(148,163,184,0.28); box-shadow:0 5px 0 #040b16;">
+    <div class="optics-stage">
       <svg viewBox="0 0 680 186" width="100%" height="186" xmlns="http://www.w3.org/2000/svg" style="display:block;">
         <defs>
           <filter id="laserGlow2" x="-20%" y="-50%" width="140%" height="200%">
@@ -2110,7 +2292,7 @@ async function runOpticsSim() {
         <tr><td>2. Chênh lệch nhiệt độ giữa 2 ngăn (°C) ${badge(coNhietDo)}</td><td><b>${fmt(ns.nhiet_do, 4)}</b></td></tr>
         <tr><td>3. Sai số gia công góc đỉnh A (độ) ${badge(Boolean(mp.sai_so_goc_A_do))}</td><td><b>${fmt(ns.goc_A, 4)}</b></td></tr>
         <tr><td>4. Trôi laser &amp; rung camera còn sót sau vi sai ${badge(coTriet)}</td><td><b>${fmt(ns.troi_laser, 4)}</b></td></tr>
-        <tr style="background:#eff6ff;"><td><b>∑ TỔNG HỢP TOÀN PHƯƠNG (RSS 1σ)</b></td><td><b>${fmt(ns.tong_RSS, 4)}</b></td></tr>
+        <tr class="row-summary"><td><b>∑ TỔNG HỢP TOÀN PHƯƠNG (RSS 1σ)</b></td><td><b>${fmt(ns.tong_RSS, 4)}</b></td></tr>
       `;
       $("#t5-rss-banner").className = "banner-25d ok";
       $("#t5-rss-banner").innerHTML = `<div class="banner-icon">Σ</div><div>Tổng bất định chuẩn thiết kế (1σ): <b>± ${fmt(ns.tong_RSS, 3)} ‰</b> — Mở rộng U₉₅% ≈ <b>± ${fmt(2 * ns.tong_RSS, 3)} ‰</b></div>`;
@@ -2339,11 +2521,11 @@ async function createGuidedSession() {
   }
 }
 
-async function recordGuidedMeasurement() {
+async function recordGuidedMeasurement(fileOverride = null) {
   const fileEl = $("#t7-file-img");
-  const file = fileEl?.files?.[0];
+  const file = fileOverride || fileEl?.files?.[0];
   if (!file) {
-    toast("Vui lòng chọn ảnh vạch laser trước khi ghi lần đo.");
+    toast("Vui lòng chọn hoặc chụp ảnh vạch laser trước khi ghi lần đo.");
     return;
   }
   const fd = new FormData();
@@ -2775,7 +2957,11 @@ async function runThermalEqDemoSim() {
    Điều Khiển Chuyển Tab, Camera & Sự Kiện Giao Diện
    ========================================================================== */
 function switchTab(tabId) {
-  $$(".tab-btn-25d").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+  $$(".tab-btn-25d").forEach((b) => {
+    const isActive = b.dataset.tab === tabId;
+    b.classList.toggle("active", isActive);
+    b.setAttribute("aria-selected", isActive ? "true" : "false");
+  });
   $$(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === tabId));
 
   // Vẽ lại đồ thị Canvas khi tab được hiển thị (lúc này kích thước clientWidth > 0)
@@ -3060,7 +3246,11 @@ function handleLaserFile(file, sourceLabel) {
 
 function setImgMode(mode) {
   STATE.imgMode = mode;
-  $$(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.imgMode === mode));
+  $$(".seg-btn").forEach((b) => {
+    const isActive = b.dataset.imgMode === mode;
+    b.classList.toggle("active", isActive);
+    b.setAttribute("aria-pressed", isActive ? "true" : "false");
+  });
   $("#t1-mode-sim").style.display = mode === "sim" ? "block" : "none";
   $("#t1-mode-upload").style.display = mode === "upload" ? "block" : "none";
   $("#t1-mode-camera").style.display = mode === "camera" ? "block" : "none";
@@ -3076,7 +3266,16 @@ function setImgMode(mode) {
   } else {
     const supported = cameraSupported();
     $("#cam-fallback").style.display = supported ? "none" : "flex";
+    const camFrame = $("#t1-mode-camera .camera-frame");
+    const camBtns = $("#t1-mode-camera .camera-btn-row");
+    const camSt = $("#cam-status");
+    if (camFrame) camFrame.style.display = supported ? "" : "none";
+    if (camBtns) camBtns.style.display = supported ? "" : "none";
+    if (camSt) camSt.style.display = supported ? "" : "none";
     setCameraUi(Boolean(STATE.cameraStream));
+    if (supported && !STATE.cameraStream) {
+      startCamera();
+    }
   }
 }
 
@@ -3124,8 +3323,15 @@ function bindEvents() {
     const isSimple = mode !== "pro";
     document.body.classList.toggle("ui-simple", isSimple);
     $$(".ui-mode-btn").forEach((b) => {
-      b.classList.toggle("active", (b.dataset.uiMode === "simple") === isSimple);
+      const isActive = (b.dataset.uiMode === "simple") === isSimple;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-pressed", isActive ? "true" : "false");
     });
+    const mobUiBtn = $("#btn-mobile-uimode");
+    if (mobUiBtn) {
+      mobUiBtn.textContent = isSimple ? "Dễ dùng" : "Kỹ thuật";
+      mobUiBtn.setAttribute("aria-pressed", isSimple ? "false" : "true");
+    }
     if (persist) {
       try {
         localStorage.setItem("salinity_ui_mode", isSimple ? "simple" : "pro");
@@ -3149,9 +3355,14 @@ function bindEvents() {
   $$(".ui-mode-btn").forEach((b) =>
     b.addEventListener("click", () => setUiMode(b.dataset.uiMode))
   );
-  let savedMode = "simple";
+  $("#btn-mobile-uimode")?.addEventListener("click", () => {
+    const isSimple = document.body.classList.contains("ui-simple");
+    setUiMode(isSimple ? "pro" : "simple");
+    toast(isSimple ? "Đã bật chế độ Kỹ thuật (đủ 9 Tab)" : "Đã chuyển về chế độ Dễ dùng (3 Tab chính)");
+  });
+  let savedMode = "pro";
   try {
-    savedMode = localStorage.getItem("salinity_ui_mode") || "simple";
+    savedMode = localStorage.getItem("salinity_ui_mode") || "pro";
   } catch (_) {}
   setUiMode(savedMode);
 
@@ -3398,7 +3609,25 @@ function bindEvents() {
       STATE.pickingScale = false;
       img.style.cursor = "";
       const out = $("#scale-readout");
-      if (out) out.textContent = `Đã chọn 2 điểm (${p1[0]},${p1[1]}) → (${p2[0]},${p2[1]}). Đang tính thang...`;
+      const distPx = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const scaleMm = Number($("#scale-mm")?.value || 0);
+      if (scaleMm > 0) {
+        if (out) out.textContent = `Đã chọn 2 điểm (${p1[0]},${p1[1]}) → (${p2[0]},${p2[1]}) (≈ ${fmt(distPx, 1)} px). Đang tính thang...`;
+        runMeasure({ silent: true });
+      } else {
+        if (out) out.textContent = `Đã chọn 2 điểm (${p1[0]},${p1[1]}) → (${p2[0]},${p2[1]}) (≈ ${fmt(distPx, 1)} px). Hãy nhập khoảng cách thật (mm) vào ô trên.`;
+        $("#scale-mm")?.focus();
+      }
+    }
+  });
+  $("#scale-mm")?.addEventListener("change", () => {
+    const scaleMm = Number($("#scale-mm")?.value || 0);
+    const p1Raw = ($("#scale-p1")?.value || "").split(",").map((v) => v.trim()).filter(Boolean).map(Number);
+    const p2Raw = ($("#scale-p2")?.value || "").split(",").map((v) => v.trim()).filter(Boolean).map(Number);
+    if (scaleMm > 0 && p1Raw.length === 2 && p2Raw.length === 2 && p1Raw.every(Number.isFinite) && p2Raw.every(Number.isFinite)) {
+      const distPx = Math.hypot(p2Raw[0] - p1Raw[0], p2Raw[1] - p1Raw[1]);
+      const out = $("#scale-readout");
+      if (out) out.textContent = `Thang ước tính: ${fmt(distPx / scaleMm, 2)} px/mm (${fmt(distPx, 1)} px / ${scaleMm} mm). Đang cập nhật...`;
       runMeasure({ silent: true });
     }
   });
@@ -3425,8 +3654,10 @@ function bindEvents() {
         STATE.lastMeasure.danh_gia_loai = dg;
         const cls = dg.trang_thai === "AN_TOAN" ? "ok" : dg.trang_thai === "CANH_BAO" ? "warn" : dg.trang_thai === "NGUY_HIEM" ? "danger" : (dg.trang_thai === "SAT_RANH_GIOI" || dg.trang_thai === "KHONG_DANH_GIA_DUOC" || dg.trang_thai === "CHUA_CO_NGUON") ? "neutral" : "info";
         const vBox = $("#t1-species-verdict");
+        const icon = dg.trang_thai === "AN_TOAN" ? "✓" : (dg.trang_thai === "CANH_BAO" || dg.trang_thai === "NGUY_HIEM") ? "!" : dg.trang_thai === "SAT_RANH_GIOI" ? "~" : "—";
+        const noteHtml = dg.ghi_chu ? `<div style="margin-top:4px; font-size:0.84rem; opacity:0.92;"><b>Ghi chú:</b> ${esc(dg.ghi_chu)}</div>` : "";
         vBox.className = `banner-25d ${cls}`;
-        vBox.innerHTML = `<div class="banner-icon">${dg.trang_thai === "SAT_RANH_GIOI" ? "~" : "?"}</div><div><b>${esc(dg.tieu_de)}</b><br>${esc(dg.loi_khuyen)}</div>`;
+        vBox.innerHTML = `<div class="banner-icon">${icon}</div><div><b>${esc(dg.tieu_de)}</b><br>${esc(dg.loi_khuyen)}${noteHtml}</div>`;
         return;
       }
     }
@@ -3484,7 +3715,11 @@ function bindEvents() {
 
   // Tab 2
   $("#t2-eval-btn").addEventListener("click", evaluateSpeciesTab2);
-  $("#t2-species-select").addEventListener("change", evaluateSpeciesTab2);
+  $("#t2-species-select").addEventListener("change", () => {
+    updateTab2StageOptions($("#t2-species-select").value);
+    evaluateSpeciesTab2();
+  });
+  $("#t2-stage-select")?.addEventListener("change", evaluateSpeciesTab2);
   $("#t2-s-input").addEventListener("input", () => debounce("t2", evaluateSpeciesTab2, 120));
   $("#t2-u-input")?.addEventListener("input", () => debounce("t2", evaluateSpeciesTab2, 120));
   $("#t2-use-tab1").addEventListener("click", () => {
@@ -3565,6 +3800,22 @@ function bindEvents() {
     };
     reader.readAsText(f, "utf-8");
   });
+  $("#t4-btn-real")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/thu-du-lieu/csv");
+      if (!res.ok) throw new Error("Không tải được dữ liệu hiệu chuẩn thật.");
+      const csvTxt = await res.text();
+      STATE.calibMode = "csv";
+      STATE.calibFileName = "du_lieu_hieu_chuan_thuc.csv";
+      STATE.calibCsvText = csvTxt;
+      $("#t4-csv-filename").textContent = "Đã nạp: du_lieu_hieu_chuan_thuc.csv";
+      $("#t4-source-banner").className = "banner-25d ok";
+      $("#t4-source-banner").innerHTML = `<div class="banner-icon">CSV</div><div>Đã nạp dữ liệu hiệu chuẩn thật (<b>du_lieu_hieu_chuan_thuc.csv</b>).</div>`;
+      runCalibrate(false);
+    } catch (err) {
+      toast(err.message);
+    }
+  });
   $("#t4-btn-sim").addEventListener("click", () => {
     STATE.calibMode = "sim";
     STATE.calibCsvText = null;
@@ -3574,6 +3825,44 @@ function bindEvents() {
   });
   $("#t4-btn-fit").addEventListener("click", () => runCalibrate(false));
   $("#t4-btn-activate").addEventListener("click", () => runCalibrate(true));
+  $("#t4-btn-export-report")?.addEventListener("click", async () => {
+    const btn = $("#t4-btn-export-report");
+    if (btn) btn.disabled = true;
+    try {
+      const payload =
+        STATE.calibMode === "csv" && STATE.calibCsvText
+          ? { mode: "csv", csv_text: STATE.calibCsvText }
+          : { mode: "sim" };
+      const res = await fetch("/api/xuat-bao-cao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        let msg = `Lỗi HTTP ${res.status}`;
+        try {
+          const err = await res.json();
+          if (err?.error) msg = err.error;
+        } catch (_) {}
+        toast(msg);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bo_bao_cao_khkt.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast("Đã xuất và tải xuống bo_bao_cao_khkt.zip!");
+    } catch (err) {
+      toast(`Không xuất được báo cáo: ${err.message || err}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   // Tab 5
   ["t5-a", "t5-d", "t5-s", "t5-t"].forEach((id) => {
@@ -3610,7 +3899,12 @@ function bindEvents() {
 
   // Tab 7: Thu dữ liệu có hướng dẫn (X1)
   $("#t7-btn-create-session")?.addEventListener("click", createGuidedSession);
-  $("#t7-btn-record")?.addEventListener("click", recordGuidedMeasurement);
+  $("#t7-btn-record")?.addEventListener("click", () => recordGuidedMeasurement());
+  $("#t7-file-capture")?.addEventListener("change", (ev) => {
+    const f = ev.target.files?.[0];
+    if (f) recordGuidedMeasurement(f);
+    ev.target.value = "";
+  });
   $("#t7-btn-send-tab4")?.addEventListener("click", async () => {
     try {
       const res = await fetch("/api/thu-du-lieu/csv");
@@ -3656,18 +3950,83 @@ function bindEvents() {
   $("#t9-btn-demo")?.addEventListener("click", runThermalEqDemoSim);
   $("#t9-btn-apply")?.addEventListener("click", () => runThermalEqFromCsv(true));
 
+  initThemeAndDrawer();
+
   window.addEventListener("resize", () => {
-    debounce("win_resize", () => {
-      const activeTab = $(".tab-pane.active")?.id;
-      if (activeTab === "tab-1" && STATE.lastMeasure) drawTab1Charts(STATE.lastMeasure);
-      if (activeTab === "tab-3" && STATE.logLast) drawLogsChart(STATE.logLast);
-      if (activeTab === "tab-4" && STATE.calibLast) drawCalibrationCharts(STATE.calibLast);
-      if (activeTab === "tab-5" && STATE.opticsLast) drawOpticsCharts(STATE.opticsLast);
-      if (activeTab === "tab-6" && STATE.baLast) drawBaCharts(STATE.baLast);
-      if (activeTab === "tab-8" && STATE.driftLast) drawDriftCharts(STATE.driftLast);
-      if (activeTab === "tab-9" && STATE.cbnLast) drawThermalEqChart(STATE.cbnLast);
-    }, 100);
+    debounce("win_resize", redrawActiveTabCharts, 100);
   }, { passive: true });
+}
+
+function redrawActiveTabCharts() {
+  const activeTab = $(".tab-pane.active")?.id;
+  if (activeTab === "tab-1" && STATE.lastMeasure) drawTab1Charts(STATE.lastMeasure);
+  if (activeTab === "tab-3" && STATE.logLast) drawLogsChart(STATE.logLast);
+  if (activeTab === "tab-4" && STATE.calibLast) drawCalibrationCharts(STATE.calibLast);
+  if (activeTab === "tab-5" && STATE.opticsLast) drawOpticsCharts(STATE.opticsLast);
+  if (activeTab === "tab-6" && STATE.baLast) drawBaCharts(STATE.baLast);
+  if (activeTab === "tab-8" && STATE.driftLast) drawDriftCharts(STATE.driftLast);
+  if (activeTab === "tab-9" && STATE.cbnLast) drawThermalEqChart(STATE.cbnLast);
+}
+
+function initThemeAndDrawer() {
+  const applyTheme = (theme, persist = true) => {
+    const isDark = theme === "dark";
+    if (isDark) {
+      document.documentElement.dataset.theme = "dark";
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    const metaTheme = $("#meta-theme-color");
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#0c1217" : "#f7f9fa");
+    $$(".theme-btn").forEach((b) => {
+      const active = (b.dataset.themeChoice === "dark") === isDark;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    const mobThemeBtn = $("#btn-mobile-theme");
+    if (mobThemeBtn) {
+      mobThemeBtn.textContent = isDark ? "Tối" : "Sáng";
+    }
+    if (persist) {
+      try {
+        localStorage.setItem("salinity_theme", isDark ? "dark" : "light");
+      } catch (_) {}
+    }
+    requestAnimationFrame(redrawActiveTabCharts);
+  };
+
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem("salinity_theme") === "dark" ? "dark" : "light";
+  } catch (_) {}
+  applyTheme(savedTheme, false);
+
+  $$(".theme-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
+  });
+  $("#btn-mobile-theme")?.addEventListener("click", () => {
+    const isDark = document.documentElement.dataset.theme === "dark";
+    applyTheme(isDark ? "light" : "dark");
+  });
+
+  const sidebar = $("#app-sidebar");
+  const backdrop = $("#sidebar-backdrop");
+  const openBtn = $("#btn-mobile-sidebar");
+  const closeBtn = $("#btn-close-sidebar");
+  const setDrawer = (open) => {
+    if (!sidebar || !backdrop) return;
+    sidebar.classList.toggle("is-open", open);
+    backdrop.classList.toggle("is-open", open);
+    if (openBtn) openBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  openBtn?.addEventListener("click", () => setDrawer(!sidebar?.classList.contains("is-open")));
+  closeBtn?.addEventListener("click", () => setDrawer(false));
+  backdrop?.addEventListener("click", () => setDrawer(false));
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && sidebar?.classList.contains("is-open")) {
+      setDrawer(false);
+    }
+  });
 }
 
 function initLiveTour() {
@@ -4259,7 +4618,7 @@ function initCustomSelects() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  if ("serviceWorker" in navigator) {
+  if (window.isSecureContext && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
   initCustomSelects();

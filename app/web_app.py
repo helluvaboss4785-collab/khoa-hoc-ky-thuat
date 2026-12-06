@@ -597,28 +597,58 @@ def nap_nhat_ki_mau_mo_phong(mh: cal.MoHinhHieuChuan, ho_so: str = "mac_dinh") -
 # ---------------------------------------------------------------------------
 # Hàm phụ trợ cho ngưỡng loài & đo ảnh
 # ---------------------------------------------------------------------------
-def _serialize_species(loai: th.ThongTinLoai) -> dict[str, Any]:
-    s_max_scale = max(
-        40.0,
-        (loai.nguy_hiem_tren or 0.0) * 1.25,
-        (loai.an_toan_max or 0.0) * 1.5,
+def _serialize_giai_doan(gd: th.ThongTinGiaiDoan) -> dict[str, Any]:
+    an_toan_str = (
+        f"{gd.an_toan_min:g} – {gd.an_toan_max:g} ‰"
+        if gd.an_toan_min is not None and gd.an_toan_max is not None
+        else ("Không có số liệu" if gd.co_du_lieu_nguon else "Chưa có")
     )
-    if s_max_scale <= 5.0:
-        s_max_scale = 4.0
+    return {
+        "ten_giai_doan": gd.ten_giai_doan,
+        "co_du_lieu_nguon": gd.co_du_lieu_nguon,
+        "an_toan_min": gd.an_toan_min,
+        "an_toan_max": gd.an_toan_max,
+        "canh_bao_thap": list(gd.canh_bao_thap) if gd.canh_bao_thap else None,
+        "canh_bao_cao": list(gd.canh_bao_cao) if gd.canh_bao_cao else None,
+        "nguy_hiem_duoi": gd.nguy_hiem_duoi,
+        "nguy_hiem_tren": gd.nguy_hiem_tren,
+        "ghi_chu": gd.ghi_chu,
+        "nguon_tham_khao": gd.nguon_tham_khao,
+        "an_toan_str": an_toan_str,
+    }
+
+
+def _serialize_species(loai: th.ThongTinLoai) -> dict[str, Any]:
+    max_thr = max(
+        (loai.nguy_hiem_tren or 0.0),
+        (loai.an_toan_max or 0.0),
+        (loai.canh_bao_cao[1] if loai.canh_bao_cao else 0.0),
+    )
+    if 0.0 < max_thr <= 5.0:
+        s_max_scale = max(2.0, round(max_thr * 2.5, 2))
+    else:
+        s_max_scale = max(
+            40.0,
+            (loai.nguy_hiem_tren or 0.0) * 1.25,
+            (loai.an_toan_max or 0.0) * 1.5,
+        )
 
     ng_duoi_str = f"< {loai.nguy_hiem_duoi:g} ‰" if loai.nguy_hiem_duoi is not None else "Không"
     ng_tren_str = f"> {loai.nguy_hiem_tren:g} ‰" if loai.nguy_hiem_tren is not None else "Không"
-    an_toan_str = (
-        f"{loai.an_toan_min:g} – {loai.an_toan_max:g} ‰"
-        if loai.an_toan_min is not None and loai.an_toan_max is not None
-        else "Chưa có"
-    )
+    if loai.an_toan_min is not None and loai.an_toan_max is not None:
+        an_toan_str = f"{loai.an_toan_min:g} – {loai.an_toan_max:g} ‰"
+    elif loai.co_du_lieu_nguon:
+        an_toan_str = "Không có số liệu"
+    else:
+        an_toan_str = "Chưa có"
     cb_thap_str = f"{loai.canh_bao_thap[0]:g} – {loai.canh_bao_thap[1]:g} ‰" if loai.canh_bao_thap else "Không"
     cb_cao_str = f"{loai.canh_bao_cao[0]:g} – {loai.canh_bao_cao[1]:g} ‰" if loai.canh_bao_cao else "Không"
 
     return {
         "ma_loai": loai.ma_loai,
         "ten_hien_thi": loai.ten_hien_thi,
+        "nhom": loai.nhom,
+        "ghi_chu": loai.ghi_chu,
         "co_du_lieu_nguon": loai.co_du_lieu_nguon,
         "an_toan_min": loai.an_toan_min,
         "an_toan_max": loai.an_toan_max,
@@ -627,6 +657,7 @@ def _serialize_species(loai: th.ThongTinLoai) -> dict[str, Any]:
         "nguy_hiem_duoi": loai.nguy_hiem_duoi,
         "nguy_hiem_tren": loai.nguy_hiem_tren,
         "nguon_tham_khao": loai.nguon_tham_khao,
+        "giai_doan": [_serialize_giai_doan(gd) for gd in loai.giai_doan],
         "s_max_scale": s_max_scale,
         "an_toan_str": an_toan_str,
         "cb_thap_str": cb_thap_str,
@@ -635,28 +666,44 @@ def _serialize_species(loai: th.ThongTinLoai) -> dict[str, Any]:
     }
 
 
-def _evaluate_species_detail(S_ppt: float, loai: th.ThongTinLoai, U: float = 0.0) -> dict[str, Any]:
-    dg = th.danh_gia_do_man_loai(S_ppt, loai, U=U)
+def _evaluate_species_detail(
+    S_ppt: float,
+    loai: th.ThongTinLoai,
+    U: float = 0.0,
+    giai_doan: str | None = None,
+) -> dict[str, Any]:
+    dg = th.danh_gia_do_man_loai(S_ppt, loai, U=U, giai_doan=giai_doan)
     info = _serialize_species(loai)
+    muc_tieu, _ = th._chon_muc_tieu(loai, giai_doan)
 
     pho = None
-    if loai.co_du_lieu_nguon and loai.an_toan_min is not None and loai.an_toan_max is not None:
-        s_max_scale = max(
-            40.0,
-            (loai.nguy_hiem_tren or 0.0) * 1.25,
-            (loai.an_toan_max or 0.0) * 1.5,
-            S_ppt * 1.15,
+    upper_ok = th._nguong_duoi_chiu_dung(muc_tieu)
+    has_at = muc_tieu.an_toan_min is not None and muc_tieu.an_toan_max is not None
+    if muc_tieu.co_du_lieu_nguon and (has_at or upper_ok is not None):
+        eff_at_min = float(muc_tieu.an_toan_min) if has_at else 0.0
+        eff_at_max = float(muc_tieu.an_toan_max) if has_at else float(upper_ok)
+        max_thr = max(
+            (muc_tieu.nguy_hiem_tren or 0.0),
+            eff_at_max,
+            (muc_tieu.canh_bao_cao[1] if muc_tieu.canh_bao_cao else 0.0),
         )
-        if s_max_scale <= 5.0 and S_ppt <= 4.5:
-            s_max_scale = 4.0
+        if 0.0 < max_thr <= 5.0:
+            s_max_scale = max(2.0, round(max_thr * 2.5, 2), S_ppt * 1.15)
+        else:
+            s_max_scale = max(
+                40.0,
+                (muc_tieu.nguy_hiem_tren or 0.0) * 1.25,
+                eff_at_max * 1.5,
+                S_ppt * 1.15,
+            )
 
         def pct(val: float) -> float:
             return max(0.0, min(100.0, (val / s_max_scale) * 100.0))
 
-        p_nguy_duoi = pct(loai.nguy_hiem_duoi or 0.0)
-        p_at_min = pct(loai.an_toan_min)
-        p_at_max = pct(loai.an_toan_max)
-        p_nguy_tren = pct(loai.nguy_hiem_tren if loai.nguy_hiem_tren is not None else s_max_scale)
+        p_nguy_duoi = pct(muc_tieu.nguy_hiem_duoi or 0.0)
+        p_at_min = pct(eff_at_min)
+        p_at_max = pct(eff_at_max)
+        p_nguy_tren = pct(muc_tieu.nguy_hiem_tren if muc_tieu.nguy_hiem_tren is not None else s_max_scale)
         p_cur = max(2.0, min(98.0, pct(S_ppt)))
         pho = {
             "s_max_scale": s_max_scale,
@@ -676,6 +723,8 @@ def _evaluate_species_detail(S_ppt: float, loai: th.ThongTinLoai, U: float = 0.0
         "tieu_de": dg.tieu_de,
         "loi_khuyen": dg.loi_khuyen,
         "nguon_tham_khao": dg.nguon_tham_khao,
+        "ghi_chu": dg.ghi_chu,
+        "giai_doan": giai_doan or "",
         "pho": pho,
         "info": info,
     }
@@ -1501,6 +1550,7 @@ def _solve_and_gate_measurement(
                 "tieu_de": kq_kdg.tieu_de,
                 "loi_khuyen": kq_kdg.loi_khuyen,
                 "nguon_tham_khao": kq_kdg.nguon_tham_khao,
+                "ghi_chu": kq_kdg.ghi_chu,
                 "pho": None,
                 "info": _serialize_species(ds_loai[ma_loai]),
             }
@@ -1903,8 +1953,9 @@ async def api_species_eval(request: Request) -> JSONResponse:
         ma_loai = str(body.get("ma_loai") or "").strip() or next(iter(ds_loai.keys()))
         if ma_loai not in ds_loai:
             return _json_err(f"Không tìm thấy loài '{ma_loai}'.", 404)
+        giai_doan = str(body.get("giai_doan") or "").strip() or None
 
-        chi_tiet = _evaluate_species_detail(s_ppt, ds_loai[ma_loai], U=u_ppt)
+        chi_tiet = _evaluate_species_detail(s_ppt, ds_loai[ma_loai], U=u_ppt, giai_doan=giai_doan)
         bang_nguong = load_serialized_species()
         ser_by_code = {item["ma_loai"]: item for item in bang_nguong}
         ma_tran = []
@@ -1914,6 +1965,8 @@ async def api_species_eval(request: Request) -> JSONResponse:
             ma_tran.append({
                 "ma_loai": k,
                 "ten_loai": loai_obj.ten_hien_thi,
+                "nhom": loai_obj.nhom,
+                "ghi_chu": loai_obj.ghi_chu,
                 "trang_thai": dg_k.trang_thai,
                 "tieu_de": dg_k.tieu_de,
                 "an_toan_str": ser["an_toan_str"],
@@ -2415,6 +2468,9 @@ def _format_species_yaml_block(nguong_loai: dict[str, dict[str, Any]]) -> str:
         lines.append(f"  {key}:")
         ten = str(info.get("ten", key))
         lines.append(f"    ten: {json.dumps(ten, ensure_ascii=False)}")
+        nhom = str(info.get("nhom") or "").strip()
+        if nhom:
+            lines.append(f"    nhom: {json.dumps(nhom, ensure_ascii=False)}")
         for range_key in ("an_toan", "canh_bao_thap", "canh_bao_cao"):
             val = info.get(range_key)
             if isinstance(val, (list, tuple)) and len(val) == 2:
@@ -2424,6 +2480,8 @@ def _format_species_yaml_block(nguong_loai: dict[str, dict[str, Any]]) -> str:
         for num_key in ("nguy_hiem_duoi", "nguy_hiem_tren"):
             val = info.get(num_key)
             lines.append(f"    {num_key}: {float(val):g}" if val is not None else f"    {num_key}: null")
+        ghi_chu = str(info.get("ghi_chu") or "").strip()
+        lines.append(f"    ghi_chu: {json.dumps(ghi_chu, ensure_ascii=False)}")
         nguon = str(info.get("nguon_tham_khao") or "").strip()
         lines.append(f"    nguon_tham_khao: {json.dumps(nguon, ensure_ascii=False)}")
         giai_doan = info.get("giai_doan")
@@ -2445,6 +2503,9 @@ def _format_species_yaml_block(nguong_loai: dict[str, dict[str, Any]]) -> str:
                     for nk in ("nguy_hiem_duoi", "nguy_hiem_tren"):
                         nv = gd.get(nk)
                         lines.append(f"        {nk}: {float(nv):g}" if nv is not None else f"        {nk}: null")
+                    gd_gc = str(gd.get("ghi_chu") or "").strip()
+                    if gd_gc:
+                        lines.append(f"        ghi_chu: {json.dumps(gd_gc, ensure_ascii=False)}")
                     gd_ng = str(gd.get("nguon_tham_khao") or "").strip()
                     lines.append(f"        nguon_tham_khao: {json.dumps(gd_ng, ensure_ascii=False)}")
         lines.append("")
@@ -2504,6 +2565,15 @@ async def api_config_optics(request: Request) -> JSONResponse:
             invalidate_config_cache()
             raise
 
+        # Cập nhật lại đường chuẩn mô phỏng mặc định nếu cấu hình quang học thay đổi
+        if HE_SO_MP_PATH.exists():
+            HE_SO_MP_PATH.unlink(missing_ok=True)
+        if not HE_SO_JSON_PATH.exists() and getattr(APP_STATE.get("mo_hinh"), "nguon_du_lieu", "") == "MO_PHONG":
+            APP_STATE["mo_hinh"] = load_initial_model()
+        for k_hs in list(APP_STATE.get("mo_hinh_theo_ho_so", {}).keys()):
+            if getattr(APP_STATE["mo_hinh_theo_ho_so"][k_hs], "nguon_du_lieu", "") == "MO_PHONG":
+                del APP_STATE["mo_hinh_theo_ho_so"][k_hs]
+
         return _json_ok({
             "ok": True,
             "quang_hoc": {
@@ -2544,6 +2614,8 @@ async def api_config_species(request: Request) -> JSONResponse:
         cbc_max = _parse_opt_float(body.get("canh_bao_cao_max"))
         nh_duoi = _parse_opt_float(body.get("nguy_hiem_duoi"))
         nh_tren = _parse_opt_float(body.get("nguy_hiem_tren"))
+        nhom = str(body.get("nhom") or "").strip()
+        ghi_chu = str(body.get("ghi_chu") or "").strip()
         nguon = str(body.get("nguon_tham_khao") or "").strip()
 
         if (at_min is None) != (at_max is None):
@@ -2568,11 +2640,13 @@ async def api_config_species(request: Request) -> JSONResponse:
 
         entry: dict[str, Any] = {
             "ten": ten,
+            "nhom": nhom or str(cu.get("nhom") or "").strip(),
             "an_toan": [at_min, at_max] if (at_min is not None and at_max is not None) else None,
             "canh_bao_thap": [cbt_min, cbt_max] if (cbt_min is not None and cbt_max is not None) else None,
             "canh_bao_cao": [cbc_min, cbc_max] if (cbc_min is not None and cbc_max is not None) else None,
             "nguy_hiem_duoi": nh_duoi,
             "nguy_hiem_tren": nh_tren,
+            "ghi_chu": ghi_chu,
             "nguon_tham_khao": nguon,
         }
         if isinstance(cu.get("giai_doan"), list):
@@ -3047,7 +3121,7 @@ async def api_chuyen_duong_chuan(request: Request) -> JSONResponse:
         if mode == "csv" and isinstance(body.get("csv_text"), str) and body["csv_text"].strip():
             df = cal.doc_csv_hieu_chuan(io.StringIO(body["csv_text"]))
         else:
-            df = pd.read_csv(DATA_SIM_CSV) if DATA_SIM_CSV.exists() else cal.doc_csv_hieu_chuan(DATA_SIM_CSV)
+            df = sinh_du_lieu_hieu_chuan_mo_phong(cfg=load_config(), seed=1)
         bac_ep_raw = body.get("bac_ep")
         bac_ep = int(bac_ep_raw) if bac_ep_raw in (1, 2, "1", "2") else None
         kq = phan_tich_chuyen_duong_chuan(df, bac_ep=bac_ep, config_path=CONFIG_PATH)
@@ -3057,6 +3131,50 @@ async def api_chuyen_duong_chuan(request: Request) -> JSONResponse:
         return _json_err_typed(400, "DAU_VAO_KHONG_HOP_LE", str(exc), exc)
     except Exception as exc:
         return _json_err(f"Lỗi khi phân tích chuyển đường chuẩn: {exc}")
+
+
+async def api_xuat_bao_cao(request: Request) -> Response:
+    """Xuất trọn bộ báo cáo KHKT (biểu đồ PNG, bảng CSV, HTML, MD) thành file .zip tải trực tiếp."""
+    import tempfile
+    import zipfile
+    from scripts.xuat_bao_cao import xuat_bo_bao_cao
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+
+    mode = str((body or {}).get("mode", "sim"))
+    csv_text = (body or {}).get("csv_text")
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
+            tmp_out = tmp_root / "bao_cao"
+            csv_thuc = THU_MUC_GOC / "data" / "du_lieu_hieu_chuan_thuc.csv"
+            if mode == "csv" and isinstance(csv_text, str) and csv_text.strip():
+                tmp_csv = tmp_root / "hieu_chuan.csv"
+                cal.doc_csv_hieu_chuan(io.StringIO(csv_text)).to_csv(tmp_csv, index=False)
+                xuat_bo_bao_cao(csv_hieu_chuan=tmp_csv, out_dir=tmp_out, config_path=CONFIG_PATH)
+            elif mode == "thuc" and csv_thuc.exists():
+                xuat_bo_bao_cao(csv_hieu_chuan=csv_thuc, out_dir=tmp_out, config_path=CONFIG_PATH)
+            else:
+                xuat_bo_bao_cao(mo_phong=True, out_dir=tmp_out, config_path=CONFIG_PATH)
+
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for p in sorted(tmp_out.rglob("*")):
+                    if p.is_file():
+                        zf.write(p, arcname=p.relative_to(tmp_out).as_posix())
+            buf.seek(0)
+            return Response(
+                content=buf.getvalue(),
+                media_type="application/zip",
+                headers={"Content-Disposition": 'attachment; filename="bo_bao_cao_khkt.zip"'},
+            )
+    except ValueError as exc:
+        return _json_err_typed(400, "DAU_VAO_KHONG_HOP_LE", str(exc), exc)
+    except Exception as exc:
+        return _json_err(f"Lỗi khi xuất bộ báo cáo: {exc}")
 
 
 class CacheHeaderMiddleware:
@@ -3129,6 +3247,7 @@ routes = [
     Route("/api/can-bang-nhiet-thuc-nghiem/trang-thai", endpoint=api_can_bang_nhiet_thuc_nghiem_trang_thai, methods=["GET"]),
     Route("/api/can-bang-nhiet-thuc-nghiem", endpoint=api_can_bang_nhiet_thuc_nghiem, methods=["POST"]),
     Route("/api/chuyen-duong-chuan", endpoint=api_chuyen_duong_chuan, methods=["POST"]),
+    Route("/api/xuat-bao-cao", endpoint=api_xuat_bao_cao, methods=["POST"]),
     Mount("/static", app=StaticFiles(directory=str(STATIC_DIR)), name="static"),
 ]
 
@@ -3145,14 +3264,21 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--no-browser", action="store_true", help="Không tự mở trình duyệt")
+    parser.add_argument("--ssl-certfile", default=None, help="Đường dẫn chứng chỉ SSL (.pem) để bật HTTPS")
+    parser.add_argument("--ssl-keyfile", default=None, help="Đường dẫn khóa riêng SSL (.pem) để bật HTTPS")
     args = parser.parse_args()
 
-    url = f"http://{args.host}:{args.port}"
+    scheme = "https" if (args.ssl_certfile and args.ssl_keyfile) else "http"
+    url = f"{scheme}://{args.host}:{args.port}"
     print(f"Đang khởi động Web App 2.5D tại {url} (Ctrl+C để dừng)...")
     if not args.no_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
 
-    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+    uvicorn_kwargs: dict[str, Any] = {"host": args.host, "port": args.port, "log_level": "info"}
+    if args.ssl_certfile and args.ssl_keyfile:
+        uvicorn_kwargs["ssl_certfile"] = args.ssl_certfile
+        uvicorn_kwargs["ssl_keyfile"] = args.ssl_keyfile
+    uvicorn.run(app, **uvicorn_kwargs)
 
 
 if __name__ == "__main__":

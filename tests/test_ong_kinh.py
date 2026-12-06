@@ -1,6 +1,7 @@
 """Kiểm thử mô-đun méo ống kính tùy chọn (Q6): cảnh báo rìa ảnh và hiệu chuẩn bàn cờ."""
 from __future__ import annotations
 
+from dataclasses import replace
 import math
 import subprocess
 import sys
@@ -87,7 +88,7 @@ def _tao_bo_anh_ban_co_meo_gia(
 
 def test_q6_canh_bao_meo_vung_ria_co_va_khong_k1():
     """Q6/R3: Vạch gần tâm không cảnh báo; ở rìa chỉ thành thông tin bổ sung nếu chưa có k1, và cảnh báo MEO_ONG_KINH khi có k1 hoặc hiệu chuẩn."""
-    cfg = CauHinhQuangHoc.tu_yaml()
+    cfg = replace(CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
     # 1. Hai vạch gần tâm ảnh (h=300, cy=150: y_tc=130, S=4‰ -> y_mau≈150) -> lệch tâm < 30% -> không cảnh báo
     mp_tam = sinh_anh_hai_vach_mo_phong(
         ThamSoMoPhong(S_ppt=4.0, T_C=25.0, y_tham_chieu_goc=130.0, seed=1),
@@ -127,7 +128,7 @@ def test_q6_canh_bao_meo_vung_ria_co_va_khong_k1():
 
 def test_r3_anh_thong_thuong_khong_phat_canh_bao_meo():
     """R3: 3 ảnh mô phỏng thông thường có vạch xa tâm với cấu hình mặc định đều không phát MEO_ONG_KINH."""
-    cfg = CauHinhQuangHoc.tu_yaml()
+    cfg = replace(CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
     for i, s_val in enumerate((18.0, 22.0, 28.0)):
         mp = sinh_anh_hai_vach_mo_phong(
             ThamSoMoPhong(S_ppt=s_val, T_C=25.0, y_tham_chieu_goc=140.0, seed=50 + i),
@@ -175,7 +176,7 @@ def test_q6_hieu_chuan_ban_co_va_undistort_giam_lech_it_nhat_70_phan_tram(tmp_pa
     assert ts.he_so_meo[0] < -0.10
 
     # Tạo ảnh hai vạch sạch rồi áp méo đúng (K_true, dist_true) bằng ánh xạ ngược
-    cfg = CauHinhQuangHoc.tu_yaml()
+    cfg = replace(CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
     mp_sach = sinh_anh_hai_vach_mo_phong(
         ThamSoMoPhong(
             chieu_cao=h,

@@ -2,38 +2,80 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b1d3a" />
-  <title>Đo Độ Mặn Quang Học Vi Sai 2.5D | KHKT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Phần mềm đo độ mặn và độ đục nước bằng khúc xạ laser vi sai 650 nm qua camera điện thoại, kèm bù nhiệt độ và cảnh báo ngưỡng sinh học." />
+  <meta name="theme-color" content="#f7f9fa" id="meta-theme-color" />
+  <title>Đo Độ Mặn Quang Học Vi Sai — Khúc Xạ Laser &amp; Camera</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=11" />
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=18" />
   <link rel="alternate icon" type="image/png" href="/static/favicon.png" />
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/static/favicon.png" />
-  <link rel="stylesheet" href="/static/styles.css?v=11" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("salinity_theme");
+        if (t === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          var m = document.getElementById("meta-theme-color");
+          if (m) m.setAttribute("content", "#0c1217");
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=18" />
 </head>
-<body class="ui-simple">
+<body>
+  <a class="skip-link" href="#main-console">Chuyển tới nội dung chính</a>
+
+  <!-- ==================== THANH TRÊN DI ĐỘNG ==================== -->
+  <div class="mobile-topbar">
+    <div class="mobile-brand">
+      <img src="/static/logo.svg?v=18" alt="Logo Quang Học Vi Sai" class="mobile-brand-logo" width="34" height="34" decoding="async" />
+      <span class="mobile-brand-title">Đo Độ Mặn Vi Sai</span>
+    </div>
+    <div class="mobile-topbar-actions">
+      <button type="button" id="btn-mobile-uimode" class="mobile-icon-btn" aria-label="Chuyển chế độ Dễ dùng hoặc Kỹ thuật">Kỹ thuật</button>
+      <button type="button" id="btn-mobile-theme" class="mobile-icon-btn" aria-label="Chuyển giao diện sáng tối">Sáng / Tối</button>
+      <button type="button" id="btn-mobile-sidebar" class="mobile-icon-btn" aria-expanded="false" aria-controls="app-sidebar" aria-label="Mở bảng thiết bị">Thiết bị</button>
+    </div>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
   <div class="app-shell">
-    <!-- ==================== THANH BÊN THIẾT BỊ 2.5D ==================== -->
-    <aside class="sidebar-25d">
+    <!-- ==================== THANH BÊN THIẾT BỊ ==================== -->
+    <aside id="app-sidebar" class="sidebar-25d" aria-label="Cấu hình thiết bị và hồ sơ">
       <div class="sb-brand">
-        <div class="sb-logo-25d"><img src="/static/logo.svg?v=11" alt="Logo Quang Học Vi Sai" width="46" height="46" decoding="async" /></div>
-        <div>
-          <div class="sb-title">ĐO ĐỘ MẶN <span>VI SAI</span></div>
-          <div class="sb-subtitle">Nông nghiệp &amp; Công nghiệp</div>
+        <div class="sb-brand-left">
+          <div class="sb-logo-25d"><img src="/static/logo.svg?v=18" alt="Logo Quang Học Vi Sai" width="40" height="40" decoding="async" /></div>
+          <div>
+            <div class="sb-title">ĐO ĐỘ MẶN <span>VI SAI</span></div>
+            <div class="sb-subtitle">Quang học &amp; Thủy sản</div>
+          </div>
         </div>
+        <button type="button" id="btn-close-sidebar" class="sb-close-btn" aria-label="Đóng bảng thiết bị">✕</button>
       </div>
 
-      <div class="ui-mode-switch" role="group" aria-label="Chế độ giao diện">
-        <button type="button" class="ui-mode-btn active" data-ui-mode="simple">Dễ dùng</button>
-        <button type="button" class="ui-mode-btn" data-ui-mode="pro">Kỹ thuật</button>
+      <div class="sb-switches-stack">
+        <div class="ui-mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button type="button" class="ui-mode-btn active" data-ui-mode="simple" aria-pressed="true">Dễ dùng</button>
+          <button type="button" class="ui-mode-btn" data-ui-mode="pro" aria-pressed="false">Kỹ thuật</button>
+        </div>
+
+        <div class="theme-switch" role="group" aria-label="Giao diện màu sắc">
+          <button type="button" class="theme-btn active" data-theme-choice="light" aria-pressed="true">Sáng</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Tối</button>
+        </div>
       </div>
 
       <div class="sb-card-25d">
         <div class="sb-card-head">Hộ nuôi / Xưởng đang chọn</div>
         <div class="sb-profile-row">
           <select id="sb-profile-select" class="sb-select-25d" title="Tách riêng nhật kí và hiệu chuẩn theo hộ nuôi hoặc xưởng"></select>
-          <button type="button" id="btn-add-profile" class="btn-25d btn-sidebar-25d btn-sm sb-profile-add" title="Tạo hồ sơ hộ nuôi / xưởng mới">+</button>
+          <button type="button" id="btn-add-profile" class="btn-25d btn-sidebar-25d btn-sm sb-profile-add" title="Tạo hồ sơ hộ nuôi / xưởng mới" aria-label="Thêm hồ sơ mới">+</button>
         </div>
       </div>
 
@@ -46,17 +88,19 @@
         <div class="sb-card-head">Cấu hình quang học</div>
         <div id="sb-optics-specs">
           • Góc đỉnh A: <b>40.0°</b><br />
-          • Khoảng cách màn D: <b>1.0 m</b><br />
+          • Khoảng cách màn D: <b>0.4 m</b><br />
           • Laser đỏ: <b>650 nm (≤ 1 mW)</b>
         </div>
       </div>
 
-      <button type="button" id="btn-open-guide" class="btn-25d btn-sidebar-25d btn-sm">
-        Hướng dẫn sử dụng
-      </button>
-      <button type="button" id="btn-open-assumptions" class="btn-25d btn-sidebar-25d btn-sm">
-        Các tham số còn là giả định (<span id="sb-assumptions-count">--</span>)
-      </button>
+      <div class="sb-actions-stack">
+        <button type="button" id="btn-open-guide" class="btn-25d btn-sidebar-25d btn-sm">
+          Hướng dẫn sử dụng
+        </button>
+        <button type="button" id="btn-open-assumptions" class="btn-25d btn-sidebar-25d btn-sm">
+          Tham số giả định (<span id="sb-assumptions-count">--</span>)
+        </button>
+      </div>
 
       <label class="sb-toggle-row pro-only">
         <span>Hiện trợ lý 4 bước</span>
@@ -65,14 +109,13 @@
     </aside>
 
     <!-- ==================== BẢNG ĐIỀU KHIỂN CHÍNH ==================== -->
-    <main class="main-console">
-      <!-- Thanh Tiêu Đề Gọn 2.5D -->
+    <main id="main-console" class="main-console">
       <header class="hero-console-25d">
         <div class="hero-compact-row">
           <div>
             <h1 class="hero-title">Kiểm Tra Độ Mặn &amp; Chất Lượng Nước</h1>
             <p class="hero-sub">
-              Đo nhanh bằng camera • Cảnh báo an toàn cho thủy sản, cây trồng &amp; sản xuất
+              Đo vi sai hai ngăn bằng camera • Bù nhiệt độ &amp; cảnh báo an toàn cho thủy sản, cây trồng
             </p>
           </div>
           <div class="hero-badges">
@@ -91,10 +134,10 @@
           <div class="coach-head">
             <div class="coach-badge-icon" id="coach-icon">01</div>
             <div>
-              <div style="font-weight:800; color:#0b1d3a; font-size:0.88rem;" id="coach-title">
+              <div class="coach-title" id="coach-title">
                 Bước 1/4: Sẵn sàng thu nhận ảnh vạch laser
               </div>
-              <div style="font-size:0.78rem; color:#475569;" id="coach-desc">
+              <div class="coach-desc" id="coach-desc">
                 Chọn nguồn ảnh rồi nhấn Đo độ mặn.
               </div>
             </div>
@@ -111,33 +154,33 @@
         </div>
       </section>
 
-      <!-- Hàng Tab Nổi 2.5D -->
-      <nav class="tab-dock-25d" role="tablist">
-        <button type="button" class="tab-btn-25d active" data-tab="tab-1">Đo Nước</button>
-        <button type="button" class="tab-btn-25d" data-tab="tab-2">Kiểm Tra Loài</button>
-        <button type="button" class="tab-btn-25d" data-tab="tab-3">Nhật Kí Đo</button>
-        <button type="button" class="tab-btn-25d pro-only" data-tab="tab-4">Hiệu Chuẩn</button>
-        <button type="button" class="tab-btn-25d pro-only" data-tab="tab-5">Mô Phỏng</button>
-        <button type="button" class="tab-btn-25d pro-only" data-tab="tab-6">Đối Chứng</button>
-        <button type="button" class="tab-btn-25d pro-only" data-tab="tab-7">Thu Dữ Liệu</button>
-        <button type="button" class="tab-btn-25d pro-only" data-tab="tab-8">Độ Trôi Laser</button>
-        <button type="button" class="tab-btn-25d pro-only" data-tab="tab-9">Cân Bằng Nhiệt</button>
+      <!-- Hàng Tab Chức Năng -->
+      <nav class="tab-dock-25d" role="tablist" aria-label="Các phân hệ phần mềm">
+        <button type="button" class="tab-btn-25d active" role="tab" aria-selected="true" aria-controls="tab-1" data-tab="tab-1">Đo Nước</button>
+        <button type="button" class="tab-btn-25d" role="tab" aria-selected="false" aria-controls="tab-2" data-tab="tab-2">Kiểm Tra Loài</button>
+        <button type="button" class="tab-btn-25d" role="tab" aria-selected="false" aria-controls="tab-3" data-tab="tab-3">Nhật Kí Đo</button>
+        <button type="button" class="tab-btn-25d pro-only" role="tab" aria-selected="false" aria-controls="tab-4" data-tab="tab-4">Hiệu Chuẩn</button>
+        <button type="button" class="tab-btn-25d pro-only" role="tab" aria-selected="false" aria-controls="tab-5" data-tab="tab-5">Mô Phỏng</button>
+        <button type="button" class="tab-btn-25d pro-only" role="tab" aria-selected="false" aria-controls="tab-6" data-tab="tab-6">Đối Chứng</button>
+        <button type="button" class="tab-btn-25d pro-only" role="tab" aria-selected="false" aria-controls="tab-7" data-tab="tab-7">Thu Dữ Liệu</button>
+        <button type="button" class="tab-btn-25d pro-only" role="tab" aria-selected="false" aria-controls="tab-8" data-tab="tab-8">Độ Trôi Laser</button>
+        <button type="button" class="tab-btn-25d pro-only" role="tab" aria-selected="false" aria-controls="tab-9" data-tab="tab-9">Cân Bằng Nhiệt</button>
       </nav>
 
       <!-- ================================================================
            TAB 1: ĐO ĐỘ MẶN & ĐỘ ĐỤC TỪ ẢNH
            ================================================================ -->
-      <section id="tab-1" class="tab-pane active">
+      <section id="tab-1" class="tab-pane active" role="tabpanel">
         <div class="grid-12">
-          <!-- Khung Trái: Bảng Điều Khiển Đầu Vào Gọn -->
+          <!-- Khung Trái: Bảng Điều Khiển Đầu Vào -->
           <div class="col-4">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">1</span> Chọn cách đưa ảnh vào</div>
 
               <div class="segmented-25d">
-                <button type="button" class="seg-btn active" data-img-mode="sim">Thử mẫu</button>
-                <button type="button" class="seg-btn" data-img-mode="upload">Chọn ảnh</button>
-                <button type="button" class="seg-btn" data-img-mode="camera">Camera</button>
+                <button type="button" class="seg-btn active" data-img-mode="sim" aria-pressed="true">Thử mẫu</button>
+                <button type="button" class="seg-btn" data-img-mode="upload" aria-pressed="false">Chọn ảnh</button>
+                <button type="button" class="seg-btn" data-img-mode="camera" aria-pressed="false">Camera</button>
               </div>
 
               <!-- Chế độ Mô phỏng -->
@@ -147,7 +190,7 @@
                     <span>Độ mặn mẫu thử</span>
                     <span class="control-val-chip" id="val-sim-s">16.5 ‰</span>
                   </div>
-                  <input type="range" id="sim-s" class="slider-25d" min="0" max="35" step="0.5" value="16.5" />
+                  <input type="range" id="sim-s" class="slider-25d" min="0" max="45" step="0.5" value="16.5" />
                 </div>
 
                 <div class="control-group">
@@ -176,7 +219,7 @@
 
                 <details class="accordion-25d pro-only">
                   <summary>Gây nhiễu cực đoan &amp; Bố trí ngăn</summary>
-                  <div style="padding-top:8px;">
+                  <div class="accordion-body">
                     <label class="checkbox-row">
                       <input type="checkbox" id="sim-saturate" />
                       <span>Cố tình gây cháy sáng bão hòa (255)</span>
@@ -192,8 +235,8 @@
                 </details>
               </div>
 
-              <!-- Ô chọn file dùng chung (đặt ngoài các khối ẩn/hiện để nhãn bấm luôn hoạt động) -->
-              <input type="file" id="file-laser-img" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+              <!-- Ô chọn file dùng chung -->
+              <input type="file" id="file-laser-img" accept=".png,.jpg,.jpeg,.webp,image/*" style="display:none;" />
               <input type="file" id="file-laser-capture" accept="image/*" capture="environment" style="display:none;" />
               <input type="file" id="file-laser-multi" accept="image/*,video/mp4,video/webm,video/quicktime" multiple style="display:none;" />
 
@@ -212,7 +255,7 @@
                   </label>
                 </div>
                 <div class="upload-file-name" id="upload-img-name">Chưa chọn ảnh</div>
-                <div style="margin-top:6px;">
+                <div style="margin-top:8px;">
                   <label for="file-laser-multi" class="btn-25d btn-teal-25d btn-sm" style="cursor:pointer; display:inline-flex;">
                     Đo đa khung (nhiều ảnh / video ngắn)
                   </label>
@@ -243,13 +286,11 @@
                 <div id="cam-status" class="cam-status">
                   Nhấn <b>Bật Camera</b>, hướng vào màn hứng 2 vạch laser trong chỗ tối rồi nhấn <b>Chụp &amp; Đo</b>.
                 </div>
-                <div id="cam-fallback" class="banner-25d warn" style="display:none; margin-top:8px;">
-                  <div class="banner-icon">CAM</div>
+                <div id="cam-fallback" class="banner-25d info" style="display:none; margin-top:8px; flex-direction:column; align-items:stretch; gap:8px;">
                   <div>
-                    Trình duyệt chỉ cho phép camera trực tiếp khi mở bằng <b>localhost</b> hoặc <b>https</b>.
-                    Bạn vẫn có thể đo bằng cách
-                    <label for="file-laser-capture" class="inline-link-btn">chụp ảnh bằng camera điện thoại</label>.
+                    Trình duyệt điện thoại qua mạng Wi-Fi nội bộ (<code>http://</code>) không cấp luồng xem trước trực tiếp, nhưng bạn có thể mở thẳng <b>Camera gốc (chế độ Chuyên nghiệp)</b> để chụp và đo ngay:
                   </div>
+                  <label for="file-laser-capture" class="btn-25d btn-primary-25d btn-full" style="text-align:center; cursor:pointer;">Mở Camera điện thoại chụp &amp; đo ngay</label>
                 </div>
               </div>
               <hr class="panel-divider" />
@@ -275,7 +316,7 @@
                 <input type="checkbox" id="meas-ae-af-lock" />
                 <span>Đã khóa phơi sáng và lấy nét (AE/AF lock)</span>
               </label>
-              <details id="t1-scale-details" class="accordion-25d" style="margin-top:8px;">
+              <details id="t1-scale-details" class="accordion-25d">
                 <summary>Thang chuẩn theo ảnh (px/mm — tùy chọn)</summary>
                 <div class="accordion-body">
                   <div class="control-group">
@@ -299,7 +340,7 @@
 
               <details class="accordion-25d pro-only">
                 <summary>Tùy chọn nâng cao (Thuật toán, Ghi chú, ROI)</summary>
-                <div style="padding-top:8px;">
+                <div class="accordion-body">
                   <div class="control-group">
                     <div class="control-label"><span>Thuật toán tâm</span></div>
                     <select id="meas-method" class="select-25d">
@@ -357,7 +398,6 @@
 
           <!-- Khung Phải: Kết Quả KPI + Đồ Thị + Lưu Nhật Kí -->
           <div class="col-8">
-            <!-- Thẻ KPI 2.5D -->
             <div class="kpi-row-4">
               <div class="kpi-card-25d tone-crimson">
                 <div class="kpi-label">ĐỘ MẶN NƯỚC ĐO ĐƯỢC</div>
@@ -374,7 +414,7 @@
               <div class="kpi-card-25d tone-amber">
                 <div class="kpi-label">TÌNH TRẠNG ĐỘ ĐỤC</div>
                 <div class="kpi-value"><span id="kpi-duc-val">--</span></div>
-                <div class="kpi-pm" id="kpi-duc-level" style="color:#b45309;">--</div>
+                <div class="kpi-pm kpi-tone-warn" id="kpi-duc-level">--</div>
                 <div class="kpi-sub pro-only" id="kpi-duc-sub">FWHM: -- px</div>
               </div>
               <div class="kpi-card-25d tone-emerald pro-only" id="kpi-qual-card">
@@ -386,7 +426,7 @@
             </div>
 
             <!-- Thanh Đối Chiếu Loài & Lưu Nhật Kí -->
-            <div class="chassis-panel-25d" style="margin-bottom:14px;">
+            <div class="chassis-panel-25d" style="margin-bottom:16px;">
               <div class="species-action-row">
                 <div class="control-group" style="margin-bottom:0; flex:1;">
                   <div class="control-label"><span>Kiểm tra an toàn cho loài / cây trồng</span></div>
@@ -414,12 +454,12 @@
               </div>
               <div id="t1-warnings-box"></div>
               <div id="t1-extra-info-wrap" style="margin-top:6px; display:none;">
-                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; color:#475569; cursor:pointer;">
+                <label class="inline-check-label">
                   <input type="checkbox" id="toggle-extra-info" /> Hiển thị thông tin bổ sung
                 </label>
                 <div id="t1-extra-info-box" style="display:none; margin-top:6px;"></div>
               </div>
-              <div id="t1-assumptions-banner" style="margin-top:6px; font-size:0.8rem; color:#475569;">
+              <div id="t1-assumptions-banner" class="assumptions-link-row">
                 <button type="button" id="t1-unconfirmed-link" class="inline-link-btn">Còn <span id="t1-unconfirmed-count">--</span> tham số chưa xác nhận — xem danh sách giả định</button>
               </div>
             </div>
@@ -428,8 +468,8 @@
               <b>Hướng dẫn nhanh:</b> Chọn ảnh hoặc chụp camera chứa 2 vạch laser → Nhấn <b>Kiểm tra nước ngay</b> → Xem cảnh báo an toàn &amp; bấm <b>Lưu kết quả</b> để theo dõi theo từng ao nuôi.
             </div>
 
-            <!-- Ảnh Đánh Dấu (hiện ở cả 2 chế độ) + Mặt Cắt Gauss (chỉ chế độ Kỹ thuật) -->
-            <div class="grid-12" style="margin-bottom:14px;">
+            <!-- Ảnh Đánh Dấu + Mặt Cắt Gauss -->
+            <div class="grid-12" style="margin-bottom:16px;">
               <div class="col-5 t1-img-col">
                 <div class="chassis-panel-25d">
                   <div class="step-badge-title">Ảnh đã nhận diện 2 vạch laser</div>
@@ -455,7 +495,7 @@
               </div>
             </div>
 
-            <!-- Phân tích chuyên sâu (thu gọn mặc định để giao diện thoáng) -->
+            <!-- Phân tích chuyên sâu -->
             <details id="t1-advanced-details" class="advanced-drawer-25d pro-only">
               <summary>Xem phân tích chuyên sâu (Hồi quy đường tâm, Bất định GUM &amp; Bảng thông số 2 vạch)</summary>
               <div class="grid-12" style="margin-top:12px;">
@@ -501,8 +541,7 @@
       <!-- ================================================================
            TAB 2: CẢNH BÁO AN TOÀN THEO LOÀI
            ================================================================ -->
-      <section id="tab-2" class="tab-pane">
-
+      <section id="tab-2" class="tab-pane" role="tabpanel">
         <div class="grid-12">
           <div class="col-4">
             <div class="chassis-panel-25d">
@@ -511,13 +550,17 @@
                 <div class="control-label"><span>Đối tượng nuôi trồng / cây trồng</span></div>
                 <select id="t2-species-select" class="select-25d"></select>
               </div>
+              <div class="control-group" id="t2-stage-group" style="display:none;">
+                <div class="control-label"><span>Giai đoạn / mô hình nuôi</span></div>
+                <select id="t2-stage-select" class="select-25d"></select>
+              </div>
               <div class="control-row-2">
                 <div class="control-group">
                   <div class="control-label">
                     <span>Độ mặn (‰)</span>
                     <span class="control-val-chip" id="t2-s-chip">15.0 ‰</span>
                   </div>
-                  <input type="number" id="t2-s-input" class="input-25d" min="0" max="45" step="0.1" value="15.0" />
+                  <input type="number" id="t2-s-input" class="input-25d" min="0" max="60" step="0.1" value="15.0" />
                 </div>
                 <div class="control-group">
                   <div class="control-label"><span>Bất định ±U (‰)</span></div>
@@ -534,17 +577,17 @@
           </div>
 
           <div class="col-8">
-            <div class="chassis-panel-25d" style="margin-bottom:14px;">
-              <div class="step-badge-title"><span class="step-num-25d">2</span> Kết quả phân tích &amp; Phổ thích nghi 2.5D</div>
+            <div class="chassis-panel-25d" style="margin-bottom:16px;">
+              <div class="step-badge-title"><span class="step-num-25d">2</span> Kết quả phân tích &amp; Phổ thích nghi sinh học</div>
               <div id="t2-verdict-box" class="banner-25d info">
                 <div class="banner-icon">i</div>
                 <div>Chọn loài để xem kết quả đánh giá.</div>
               </div>
               <div id="t2-spectrum-container"></div>
-              <div id="t2-citation-box" style="font-size:0.83rem; color:#475569; margin-top:6px;"></div>
+              <div id="t2-citation-box" class="citation-box"></div>
             </div>
 
-            <div class="chassis-panel-25d" style="margin-bottom:14px;">
+            <div class="chassis-panel-25d" style="margin-bottom:16px;">
               <div class="step-badge-title"><span class="step-num-25d">3</span> Ma trận kiểm tra nhanh tất cả các loài tại mức S đang chọn</div>
               <div class="table-scroll-25d">
                 <table class="data-table-25d">
@@ -564,7 +607,7 @@
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">4</span> Bảng ngưỡng đầy đủ trong config.yaml (có nguồn tham khảo)</div>
               <div class="table-scroll-25d">
-                <table class="data-table-25d">
+                <table class="data-table-25d species-full-table">
                   <thead>
                     <tr>
                       <th>Đối tượng</th>
@@ -572,6 +615,7 @@
                       <th>Cảnh báo thấp</th>
                       <th>Cảnh báo cao</th>
                       <th>Ngưỡng nguy hiểm</th>
+                      <th>Ghi chú</th>
                       <th>Nguồn tham khảo</th>
                     </tr>
                   </thead>
@@ -580,9 +624,9 @@
               </div>
             </div>
 
-            <details id="t2-edit-species-drawer" class="advanced-drawer-25d" style="margin-top:14px;">
+            <details id="t2-edit-species-drawer" class="advanced-drawer-25d" style="margin-top:16px;">
               <summary>Thêm hoặc cập nhật ngưỡng loài trong config.yaml</summary>
-              <div style="padding-top:12px;">
+              <div class="accordion-body">
                 <div class="control-row-2">
                   <div class="control-group">
                     <div class="control-label"><span>Chọn loài để sửa (hoặc thêm mới)</span></div>
@@ -595,9 +639,19 @@
                     <input type="text" id="t2-sp-code" class="input-25d" placeholder="vd: cua_bien" />
                   </div>
                 </div>
-                <div class="control-group">
-                  <div class="control-label"><span>Tên hiển thị loài / cây trồng *</span></div>
-                  <input type="text" id="t2-sp-name" class="input-25d" placeholder="vd: Cua biển (Scylla serrata)" />
+                <div class="control-row-2">
+                  <div class="control-group">
+                    <div class="control-label"><span>Tên hiển thị loài / cây trồng *</span></div>
+                    <input type="text" id="t2-sp-name" class="input-25d" placeholder="vd: Cua biển (Scylla serrata)" />
+                  </div>
+                  <div class="control-group">
+                    <div class="control-label"><span>Nhóm đối tượng</span></div>
+                    <select id="t2-sp-group" class="select-25d">
+                      <option value="">Chưa phân nhóm</option>
+                      <option value="Thủy sản">Thủy sản</option>
+                      <option value="Cây trồng">Cây trồng</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="control-row-2">
                   <div class="control-group">
@@ -636,6 +690,10 @@
                   </div>
                 </div>
                 <div class="control-group">
+                  <div class="control-label"><span>Ghi chú chuyên môn</span></div>
+                  <input type="text" id="t2-sp-note" class="input-25d" placeholder="vd: Khoảng chịu đựng, giai đoạn mẫn cảm hoặc lưu ý tưới tiêu" />
+                </div>
+                <div class="control-group">
                   <div class="control-label"><span>Nguồn tài liệu trích dẫn</span></div>
                   <input type="text" id="t2-sp-source" class="input-25d" placeholder="vd: TCVN / QCVN hoặc tài liệu khuyến nông" />
                 </div>
@@ -651,9 +709,8 @@
       <!-- ================================================================
            TAB 3: NHẬT KÍ QUAN TRẮC & XUẤT CSV
            ================================================================ -->
-      <section id="tab-3" class="tab-pane">
-
-        <div class="chassis-panel-25d" style="margin-bottom:14px;">
+      <section id="tab-3" class="tab-pane" role="tabpanel">
+        <div class="chassis-panel-25d" style="margin-bottom:16px;">
           <div class="step-badge-title"><span class="step-num-25d">1</span> Lọc &amp; Quản lý dữ liệu</div>
           <div class="log-filter-grid">
             <div>
@@ -711,7 +768,7 @@
           </div>
         </div>
 
-        <div class="chassis-panel-25d" style="margin-bottom:14px;">
+        <div class="chassis-panel-25d" style="margin-bottom:16px;">
           <div class="step-badge-title"><span class="step-num-25d">2</span> Chuỗi thời gian độ mặn kèm dải bất định mở rộng ±U₉₅%</div>
           <div class="chart-canvas-wrap">
             <canvas id="canvas-log-series"></canvas>
@@ -749,18 +806,18 @@
       <!-- ================================================================
            TAB 4: HIỆU CHUẨN & BÙ NHIỆT ĐỘ
            ================================================================ -->
-      <section id="tab-4" class="tab-pane">
-
-        <div class="grid-12" style="margin-bottom:14px;">
+      <section id="tab-4" class="tab-pane" role="tabpanel">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-6">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">1</span> Nạp tập dữ liệu dung dịch chuẩn NaCl</div>
-              <label class="dropzone-25d" for="file-calib-csv" style="display:block; width:100%;">
-                <span style="display:block; font-weight:700; font-size:0.84rem; color:#0b1d3a;">Tải file CSV hiệu chuẩn (đủ 7 cột quy định)</span>
-                <span style="display:block; font-size:0.75rem; color:#64748b;" id="t4-csv-filename">Chưa chọn file CSV — đang sẵn sàng nạp dữ liệu mô phỏng</span>
-                <input type="file" id="file-calib-csv" accept=".csv,text/csv" style="display:none;" />
+              <label class="dropzone-25d" for="file-calib-csv">
+                <span class="dropzone-title">Tải file CSV hiệu chuẩn (đủ 7 cột quy định)</span>
+                <span class="dropzone-sub" id="t4-csv-filename">Chưa chọn file CSV — đang sẵn sàng nạp dữ liệu mô phỏng</span>
+                <input type="file" id="file-calib-csv" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,*/*" style="display:none;" />
               </label>
               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                <button type="button" id="t4-btn-real" class="btn-25d btn-navy-25d btn-sm">Nạp dữ liệu hiệu chuẩn thật (0–45 ‰)</button>
                 <button type="button" id="t4-btn-sim" class="btn-25d btn-teal-25d btn-sm">Nạp 72 điểm chuẩn mô phỏng</button>
                 <a href="/api/calibrate/template-csv" class="btn-25d btn-sm">Tải CSV mẫu chuẩn (7 cột)</a>
               </div>
@@ -793,6 +850,7 @@
                 <button type="button" id="t4-btn-fit" class="btn-25d btn-primary-25d btn-full">Dựng đường chuẩn</button>
                 <button type="button" id="t4-btn-activate" class="btn-25d btn-navy-25d btn-full">Lưu &amp; Áp dụng mặc định</button>
               </div>
+              <button type="button" id="t4-btn-export-report" class="btn-25d btn-teal-25d btn-full" style="margin-top:8px;">Xuất bộ báo cáo KHKT (.zip)</button>
             </div>
           </div>
         </div>
@@ -820,13 +878,13 @@
           </div>
         </div>
 
-        <div class="chassis-panel-25d" style="margin-bottom:14px;">
+        <div class="chassis-panel-25d" style="margin-bottom:16px;">
           <div class="step-badge-title"><span class="step-num-25d">3</span> Phương trình đường chuẩn &amp; Cảnh báo trung thực</div>
           <div id="t4-model-warning"></div>
           <div class="equation-box-25d" id="t4-equation-box">Đang chờ tính toán phương trình...</div>
         </div>
 
-        <div class="grid-12" style="margin-bottom:14px;">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-6">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">4A</span> Đồ thị đường chuẩn đa nhiệt độ Δy = f(S, T)</div>
@@ -868,13 +926,13 @@
           </div>
         </div>
 
-        <div class="chassis-panel-25d" id="t4-design-check-card" style="margin-top:14px;">
-          <div class="step-badge-title" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span><span class="step-num-25d">6</span> Kiểm tra thiết kế thí nghiệm (không chặn dựng đường chuẩn)</span>
+        <div class="chassis-panel-25d" id="t4-design-check-card" style="margin-top:16px;">
+          <div class="step-badge-title" style="justify-content:space-between;flex-wrap:wrap;">
+            <span style="display:inline-flex;align-items:center;gap:8px;"><span class="step-num-25d">6</span> Kiểm tra thiết kế thí nghiệm (không chặn dựng đường chuẩn)</span>
             <span id="t4-design-check-summary" class="status-pill pill-wait">Chưa kiểm tra</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;">
+            <label class="inline-check-label">
               <input type="checkbox" id="t4-check-muon-hoc-D" />
               <span>Yêu cầu đủ biến thiên chênh nhiệt D = T_mẫu − T_tc (dùng khi muốn học hệ số D)</span>
             </label>
@@ -896,9 +954,9 @@
           </div>
         </div>
 
-        <div class="chassis-panel-25d" style="margin-top:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <div class="step-badge-title" style="margin-bottom:0;">
+        <div class="chassis-panel-25d" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="step-badge-title" style="margin-bottom:0; border-bottom:0; padding-bottom:0;">
               <span class="step-num-25d">X4</span> Chuyển Đường Chuẩn Giữa Điện Thoại (LOPO) &amp; Mẻ Pha (LOBO)
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
@@ -929,9 +987,8 @@
       <!-- ================================================================
            TAB 5: MÔ PHỎNG QUANG HỌC SNELL & NGÂN SÁCH SAI SỐ RSS
            ================================================================ -->
-      <section id="tab-5" class="tab-pane">
-
-        <div class="grid-12" style="margin-bottom:14px;">
+      <section id="tab-5" class="tab-pane" role="tabpanel">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-4">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">1</span> Cấu hình hình học lăng kính</div>
@@ -942,18 +999,18 @@
               </div>
 
               <div class="control-group">
-                <div class="control-label"><span>Khoảng cách tới màn D</span><span class="control-val-chip" id="val-t5-d">1.0 m</span></div>
-                <input type="range" id="t5-d" class="slider-25d" min="0.4" max="2.5" step="0.1" value="1.0" />
+                <div class="control-label"><span>Khoảng cách tới màn D</span><span class="control-val-chip" id="val-t5-d">0.4 m</span></div>
+                <input type="range" id="t5-d" class="slider-25d" min="0.4" max="2.5" step="0.1" value="0.4" />
               </div>
 
               <div class="control-group">
                 <div class="control-label"><span>Kích thước pixel trên màn (mm/px)</span></div>
-                <input type="number" id="t5-pxmm" class="input-25d" step="0.005" min="0.01" max="0.5" value="0.05" />
+                <input type="number" id="t5-pxmm" class="input-25d" step="0.005" min="0.01" max="0.5" value="0.201" />
               </div>
 
               <div class="control-group">
                 <div class="control-label"><span>Độ mặn mẫu khảo sát S</span><span class="control-val-chip" id="val-t5-s">20.0 ‰</span></div>
-                <input type="range" id="t5-s" class="slider-25d" min="0" max="40" step="1" value="20" />
+                <input type="range" id="t5-s" class="slider-25d" min="0" max="45" step="1" value="20" />
               </div>
 
               <div class="control-group">
@@ -984,7 +1041,7 @@
 
           <div class="col-8">
             <div class="chassis-panel-25d">
-              <div class="step-badge-title"><span class="step-num-25d">2</span> Sơ đồ tia sáng 2.5D &amp; Kết quả định luật Snell</div>
+              <div class="step-badge-title"><span class="step-num-25d">2</span> Sơ đồ tia sáng &amp; Kết quả định luật Snell</div>
               <div id="t5-svg-container"></div>
               <div id="t5-tir-alert"></div>
               <div id="t5-model-alert"></div>
@@ -1009,7 +1066,7 @@
           </div>
         </div>
 
-        <div class="grid-12" style="margin-bottom:14px;">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-6">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">3A</span> Độ nhạy quang học theo góc đỉnh A</div>
@@ -1081,18 +1138,17 @@
       <!-- ================================================================
            TAB 6: ĐỐI CHỨNG KHÚC XẠ KẾ (BLAND–ALTMAN)
            ================================================================ -->
-      <section id="tab-6" class="tab-pane">
-
-        <div class="grid-12" style="margin-bottom:14px;">
+      <section id="tab-6" class="tab-pane" role="tabpanel">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-4">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">1</span> Nạp số liệu đối chứng song song</div>
               <button type="button" id="t6-btn-sample" class="btn-25d btn-teal-25d btn-full" style="margin-bottom:10px;">
                 Nạp 24 cặp mẫu đối chứng (Mô phỏng)
               </button>
-              <label class="dropzone-25d" for="file-ba-csv" style="display:block; width:100%;">
-                <span style="display:block; font-weight:700; font-size:0.83rem; color:#0b1d3a;">Hoặc tải CSV 2 cột (S_thiet_bi, S_khuc_xa_ke)</span>
-                <input type="file" id="file-ba-csv" accept=".csv,text/csv" style="display:none;" />
+              <label class="dropzone-25d" for="file-ba-csv">
+                <span class="dropzone-title">Hoặc tải CSV 2 cột (S_thiet_bi, S_khuc_xa_ke)</span>
+                <input type="file" id="file-ba-csv" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,*/*" style="display:none;" />
               </label>
               <button type="button" id="t6-btn-add-row" class="btn-25d btn-sm btn-full" style="margin-top:10px;">
                 + Thêm 1 cặp đo vào bảng bên phải
@@ -1143,7 +1199,7 @@
           </div>
         </div>
 
-        <div class="grid-12" style="margin-bottom:14px;">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-6">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">3A</span> Đồ thị tương quan tuyến tính (y = x)</div>
@@ -1173,8 +1229,8 @@
       <!-- ================================================================
            TAB 7: THU DỮ LIỆU HIỆU CHUẨN CÓ HƯỚNG DẪN (X1)
            ================================================================ -->
-      <section id="tab-7" class="tab-pane">
-        <div class="grid-12" style="margin-bottom:14px;">
+      <section id="tab-7" class="tab-pane" role="tabpanel">
+        <div class="grid-12" style="margin-bottom:16px;">
           <div class="col-4">
             <div class="chassis-panel-25d">
               <div class="step-badge-title"><span class="step-num-25d">1</span> Phiên thu dữ liệu thực nghiệm</div>
@@ -1242,6 +1298,8 @@
                 <div class="control-group">
                   <div class="control-label"><span>Chọn ảnh vạch laser gốc (JPEG/PNG) *</span></div>
                   <input type="file" id="t7-file-img" accept="image/*" class="input-25d" />
+                  <input type="file" id="t7-file-capture" accept="image/*" capture="environment" style="display:none;" />
+                  <label for="t7-file-capture" class="btn-25d btn-teal-25d btn-sm" style="cursor:pointer; margin-top:6px; display:inline-flex;">Chụp Camera &amp; Ghi ngay</label>
                 </div>
                 <div class="control-group">
                   <div class="control-label"><span>Ghi chú / Khóa AE-AF</span></div>
@@ -1274,9 +1332,9 @@
           </div>
         </div>
 
-        <div class="chassis-panel-25d" style="margin-bottom:14px;">
+        <div class="chassis-panel-25d" style="margin-bottom:16px;">
           <div class="step-badge-title"><span class="step-num-25d">3</span> Tiến độ theo thiết kế thí nghiệm (V4) &amp; Các ô còn thiếu</div>
-          <div id="t7-progress-summary" style="font-size:0.84rem; color:#334155; margin-bottom:8px;"></div>
+          <div id="t7-progress-summary" class="progress-summary"></div>
           <div class="table-scroll-25d" style="max-height:220px;">
             <table class="data-table-25d">
               <thead>
@@ -1319,12 +1377,12 @@
       <!-- ================================================================
            TAB 8: ĐỘ TRÔI LASER & MỨC TRIỆT NHIỄU CHUNG κ (X2)
            ================================================================ -->
-      <section id="tab-8" class="tab-pane">
-        <div class="chassis-panel-25d" style="margin-bottom:14px;">
+      <section id="tab-8" class="tab-pane" role="tabpanel">
+        <div class="chassis-panel-25d" style="margin-bottom:16px;">
           <div class="step-badge-title">
             <span class="step-num-25d">X2</span> Phân Tích Độ Trôi Laser &amp; Hệ Số Triệt Nhiễu Chung κ (Nước Cất Hai Ngăn)
           </div>
-          <p style="margin:0 0 10px; font-size:0.84rem; color:#475569;">
+          <p class="tab-lead">
             Chụp ≥ 60 khung ảnh trong ≥ 20 phút khi CẢ HAI ngăn cùng chứa nước cất (ΔS = 0) để đo trôi nhiệt,
             phát hiện bất thường warm-up và ước lượng hệ số triệt nhiễu chung κ = 1 − σ(Δy) / σ<sub>đơn</sub>.
             Kết quả được lưu riêng thành JSON và chỉ áp dụng <code>1 − κ<sub>lo</sub></code> vào ngân sách sai số khi bạn nhấn nút áp dụng tường minh.
@@ -1333,7 +1391,7 @@
             <div class="col-4">
               <div class="control-group">
                 <div class="control-label"><span>Chọn nhiều ảnh chuỗi trôi (PNG/JPG)</span></div>
-                <input type="file" id="t8-files" class="input-25d" accept="image/png,image/jpeg" multiple />
+                <input type="file" id="t8-files" class="input-25d" accept=".png,.jpg,.jpeg,image/*" multiple />
               </div>
               <div class="control-row-2">
                 <div class="control-group">
@@ -1363,12 +1421,12 @@
               </div>
             </div>
             <div class="col-8">
-              <div id="t8-status-banner" class="banner-25d info" style="margin-bottom:8px;">
+              <div id="t8-status-banner" class="banner-25d info" style="margin-bottom:10px;">
                 <div class="banner-icon">i</div>
                 <div>Chưa có kết quả phân tích độ trôi laser. Hãy tải chuỗi ảnh hoặc chạy thử mẫu mô phỏng.</div>
               </div>
               <div id="t8-warmup-banner" style="display:none; margin-bottom:10px;"></div>
-              <div class="kpi-grid-25d">
+              <div class="kpi-grid-25d" style="margin-bottom:0;">
                 <div class="kpi-card-25d tone-teal">
                   <div class="kpi-label">HỆ SỐ TRIỆT CHUNG κ</div>
                   <div class="kpi-value"><span id="t8-kpi-kappa">--</span></div>
@@ -1419,12 +1477,12 @@
       <!-- ================================================================
            TAB 9: CÂN BẰNG NHIỆT HAI NGĂN SAU ĐỔ MẪU (X3)
            ================================================================ -->
-      <section id="tab-9" class="tab-pane">
-        <div class="chassis-panel-25d" style="margin-bottom:14px;">
+      <section id="tab-9" class="tab-pane" role="tabpanel">
+        <div class="chassis-panel-25d" style="margin-bottom:16px;">
           <div class="step-badge-title">
             <span class="step-num-25d">X3</span> Phân Tích Cân Bằng Nhiệt Hai Ngăn Sau Khi Đổ Mẫu D(t) = D<sub>∞</sub> + D<sub>0</sub>·e<sup>−t/τ</sup>
           </div>
-          <p style="margin:0 0 10px; font-size:0.84rem; color:#475569;">
+          <p class="tab-lead">
             Tải file CSV ghi cặp nhiệt độ (<code>ma_lan_do</code>, <code>thoi_gian_giay</code>, <code>T_mau_C</code>, <code>T_tham_chieu_C</code>)
             để ước lượng hằng số thời gian τ, độ lệch dừng D<sub>∞</sub>, thời gian chờ ổn định |D − D<sub>∞</sub>| ≤ ngưỡng và đề xuất σ<sub>D</sub>.
           </p>
@@ -1432,7 +1490,7 @@
             <div class="col-4">
               <div class="control-group">
                 <div class="control-label"><span>Chọn file CSV nhiệt độ sau đổ mẫu</span></div>
-                <input type="file" id="t9-file-csv" class="input-25d" accept=".csv,text/csv" />
+                <input type="file" id="t9-file-csv" class="input-25d" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,*/*" />
               </div>
               <div class="control-row-2">
                 <div class="control-group">
@@ -1462,7 +1520,7 @@
                 <div class="banner-icon">i</div>
                 <div>Chưa có dữ liệu cân bằng nhiệt. Hãy tải CSV hoặc chạy mẫu mô phỏng.</div>
               </div>
-              <div class="kpi-grid-25d">
+              <div class="kpi-grid-25d" style="margin-bottom:0;">
                 <div class="kpi-card-25d tone-teal">
                   <div class="kpi-label">HẰNG SỐ τ (MEDIAN / P90)</div>
                   <div class="kpi-value"><span id="t9-kpi-tau">--</span><small>s</small></div>
@@ -1523,17 +1581,17 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL HƯỚNG DẪN 4 BƯỚC 2.5D ==================== -->
+  <!-- ==================== MODAL HƯỚNG DẪN 4 BƯỚC ==================== -->
   <div id="guide-modal-backdrop" class="modal-backdrop">
     <div class="modal-25d">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.15rem; color:#0b1d3a;">Hướng Dẫn Quy Trình Đo Độ Mặn Quang Học (4 Bước)</h3>
+      <div class="modal-head-row">
+        <h3 class="modal-title">Hướng Dẫn Quy Trình Đo Độ Mặn Quang Học (4 Bước)</h3>
         <button type="button" id="btn-close-guide" class="btn-25d btn-sm">Đóng</button>
       </div>
       <div class="guide-cards-grid">
         <div class="guide-card">
           <h4>Bước 1 — Thu nhận ảnh 2 vạch laser</h4>
-          <p>Chụp màn hứng 2 đoạn vạch laser (ngăn nước cất 0 ‰ và ngăn mẫu nước cần đo), hoặc dùng thanh trượt <b>Mô phỏng</b> ngay ở Tab 1 để kiểm thử thuật toán.</p>
+          <p>Chụp màn hứng 2 đoạn vạch laser (ngăn nước cất 0 ‰ và ngăn mẫu nước cần đo), hoặc dùng thanh trượt <b>Thử mẫu</b> ngay ở Tab 1 để kiểm thử thuật toán.</p>
         </div>
         <div class="guide-card">
           <h4>Bước 2 — Định vị tâm dưới pixel &amp; Giải ngược S</h4>
@@ -1587,11 +1645,11 @@
   <!-- ==================== MODAL CÁC THAM SỐ CÒN LÀ GIẢ ĐỊNH (R7) ==================== -->
   <div id="assumptions-modal-backdrop" class="modal-backdrop">
     <div class="modal-25d" style="max-width:860px; width:94%;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.1rem; color:#0b1d3a;">Các tham số còn là giả định / chưa xác nhận (<span id="modal-assumptions-count">--</span>)</h3>
+      <div class="modal-head-row">
+        <h3 class="modal-title">Các tham số còn là giả định / chưa xác nhận (<span id="modal-assumptions-count">--</span>)</h3>
         <button type="button" id="btn-close-assumptions" class="btn-25d btn-sm">Đóng</button>
       </div>
-      <p style="margin:8px 0 10px; font-size:0.83rem; color:#475569;">
+      <p class="modal-lead">
         Bảng này liệt kê trung thực toàn bộ các ngưỡng/hằng số mặc định hoặc còn để trống (<code>null</code>) trong <code>config.yaml</code> và công thức Quan–Fry để nhóm thực nghiệm chủ động đo, đối chiếu và thay bằng số liệu thật trước khi nộp báo cáo KHKT.
       </p>
       <div id="modal-qf-status" class="banner-25d info" style="margin-bottom:10px; font-size:0.82rem;"></div>
@@ -1614,6 +1672,6 @@
 
   <div id="toast-tray" class="toast-tray"></div>
 
-  <script src="/static/app.js?v=11" defer></script>
+  <script src="/static/app.js?v=18" defer></script>
 </body>
 </html>

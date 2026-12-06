@@ -173,3 +173,47 @@ def test_q4_thieu_nguon_thoat_loi_va_tu_ten_file_roi_fallback(tmp_path):
     assert len(df_cal) == 2
     assert len(df_rep) == 2
     assert (df_cal[cal.COT_NGUON] == "MO_PHONG").all()
+
+
+def test_bo_10_anh_chinh_0_den_45_ppt_dat_chuan_va_tuyen_tinh():
+    """Bộ 10 ảnh thật đã khóa sáng (0–45‰) phải đạt chuẩn, chọn kênh R và tuyến tính tốt."""
+    chinh_dir = ROOT / "data" / "anh_that_hieu_chuan"
+    csv_thuc = ROOT / "data" / "du_lieu_hieu_chuan_thuc.csv"
+    assert chinh_dir.is_dir()
+    assert csv_thuc.is_file()
+
+    dys = []
+    for s in range(0, 50, 5):
+        img = cv2.imread(str(chinh_dir / f"{s}ppt_chinh.jpg"), cv2.IMREAD_COLOR)
+        assert img is not None
+        kq = do_delta_y_tu_anh(img, tao_anh_ve=False)
+        assert kq.chat_luong.hop_le is True, f"{s}ppt_chinh.jpg không đạt chuẩn: {kq.chat_luong.canh_bao}"
+        assert kq.kenh_su_dung == "R"
+        dys.append(kq.delta_y_px)
+
+    assert all(dys[i] < dys[i + 1] for i in range(len(dys) - 1)), f"Δy không đơn điệu: {dys}"
+
+    df_thuc = cal.doc_csv_hieu_chuan(csv_thuc)
+    assert len(df_thuc) == 10
+    bc = cal.dung_duong_chuan(df_thuc, cal.CauHinhHieuChuan.tu_yaml())
+    assert bc.mo_hinh.S_min == 0.0
+    assert bc.mo_hinh.S_max == 45.0
+    assert bc.mo_hinh.R2 > 0.99
+    assert bc.mo_hinh.RMSE_px < 1.0
+
+
+def test_bo_10_anh_goc_dinh_vi_dung_vach_va_bi_chan_bao_hoa():
+    """Bộ 10 ảnh gốc chưa khóa sáng (0–45‰) phải định vị đúng 2 vạch laser và bị chặn bão hòa."""
+    goc_dir = ROOT / "data" / "anh_that_goc"
+    assert goc_dir.is_dir()
+
+    for s in range(0, 50, 5):
+        img = cv2.imread(str(goc_dir / f"{s}ppt_goc.jpg"), cv2.IMREAD_COLOR)
+        assert img is not None
+        kq = do_delta_y_tu_anh(img, tao_anh_ve=False)
+        assert kq.kenh_su_dung == "R"
+        assert 880.0 <= kq.vach_tham_chieu.y_tam <= 980.0
+        assert 880.0 <= kq.vach_mau.y_tam <= 980.0
+        assert kq.chat_luong.bao_hoa is True
+        assert kq.chat_luong.nen_khong_deu is True
+        assert kq.chat_luong.hop_le is False

@@ -48,15 +48,10 @@ def test_r7_liet_ke_du_tham_so_gia_dinh_va_null_tren_config_mac_dinh() -> None:
         "xu_ly_anh.nguong_nen_khong_deu",
         "xu_ly_anh.nguong_on_dinh_nhiet_px_moi_phut",
         "xu_ly_anh.nguong_lech_tam_meo_ti_le",
-        "nguong_loai.tom_the_chan_trang",
-        "nguong_loai.tom_su",
-        "nguong_loai.ca_tra",
-        "nguong_loai.lua",
-        "nguong_loai.sau_rieng",
-        "nguong_loai.cua_bien",
         "quan_fry.he_so_quan_fry_1995",
     }
     assert cac_ma_bat_buoc.issubset(mas.keys())
+    assert not any(ma.startswith("nguong_loai.") for ma in mas)
     qf_ghichu = str(res["xac_nhan_quan_fry"].get("ghi_chu_gioi_han") or "").lower()
     assert qf_ghichu and ("tự khai" in qf_ghichu or "độc lập" in qf_ghichu)
 
@@ -67,6 +62,15 @@ def test_r7_dien_tham_so_roi_khoi_danh_sach(tmp_path: Path) -> None:
     cfg_raw["hieu_chuan"]["nhiet_do_toi_thieu_phu_C"] = 10.0
     cfg_raw["nguong_loai"]["lua"]["an_toan"] = [0.0, 4.0]
     cfg_raw["nguong_loai"]["lua"]["nguon_tham_khao"] = "Tai lieu kiem logic (test R7)"
+    cfg_raw["nguong_loai"]["cua_bien"] = {
+        "ten": "Cua biển (test thiếu nguồn)",
+        "an_toan": None,
+        "canh_bao_thap": None,
+        "canh_bao_cao": None,
+        "nguy_hiem_duoi": None,
+        "nguy_hiem_tren": None,
+        "nguon_tham_khao": "",
+    }
 
     cfg_tmp = tmp_path / "config_r7.yaml"
     cfg_tmp.write_text(yaml.safe_dump(cfg_raw, allow_unicode=True), encoding="utf-8")
@@ -81,7 +85,8 @@ def test_r7_dien_tham_so_roi_khoi_danh_sach(tmp_path: Path) -> None:
     assert "nguong_loai.lua" not in mas
     assert "quan_fry.he_so_quan_fry_1995" not in mas
     assert "hieu_chuan.sigma_D_khi_chua_do_C" in mas
-    assert "nguong_loai.tom_the_chan_trang" in mas
+    assert "nguong_loai.cua_bien" in mas
+    assert "nguong_loai.ca_tra" not in mas
 
 
 def test_v6_xac_nhan_hai_nguoi_quan_fry_va_hieu_chuan_cheo_roi_danh_sach(tmp_path: Path) -> None:

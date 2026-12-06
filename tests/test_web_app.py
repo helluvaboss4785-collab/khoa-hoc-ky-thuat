@@ -1,6 +1,7 @@
 """Kiem thu cac route va API chinh cua giao dien Web 2.5D (app/web_app.py)."""
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
 from typing import Any, Coroutine
@@ -477,9 +478,16 @@ def test_r1_can_bang_nhiet_giam_sigma_D_ba_nhanh(monkeypatch):
     import cv2
     import pytest
     from core import calibration as cal, optics as op
-    from sim.synth import ThamSoMoPhong, sinh_anh_hai_vach_mo_phong
+    from sim.synth import (
+        ThamSoMoPhong,
+        sinh_anh_hai_vach_mo_phong,
+        sinh_du_lieu_hieu_chuan_mo_phong,
+    )
 
-    cfg_op = op.CauHinhQuangHoc.tu_yaml()
+    cfg_op = replace(op.CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
+    df_mp_r1 = sinh_du_lieu_hieu_chuan_mo_phong(cfg=cfg_op, seed=0)
+    mh_r1 = cal.dung_duong_chuan(df_mp_r1, cal.CauHinhHieuChuan()).mo_hinh
+    monkeypatch.setattr(web_app, "get_model_for_profile", lambda _hs="mac_dinh": mh_r1)
 
     def _tao_chuoi(times_s, decaying: bool) -> list[str]:
         out = []
@@ -586,12 +594,11 @@ def test_r0_api_measure_t_tc_khi_chua_hoc_D(monkeypatch):
     from core import calibration as cal, optics as op
     from sim.synth import ThamSoMoPhong, sinh_anh_hai_vach_mo_phong, sinh_du_lieu_hieu_chuan_mo_phong
 
-    df_mp = sinh_du_lieu_hieu_chuan_mo_phong()
+    cfg_op = replace(op.CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
+    df_mp = sinh_du_lieu_hieu_chuan_mo_phong(cfg=cfg_op)
     mh_no_d = cal.dung_duong_chuan(df_mp, cal.CauHinhHieuChuan()).mo_hinh
     assert "D" not in mh_no_d.hang
-    monkeypatch.setitem(web_app.APP_STATE, "calib_model", mh_no_d)
-
-    cfg_op = op.CauHinhQuangHoc.tu_yaml()
+    monkeypatch.setattr(web_app, "get_model_for_profile", lambda _hs="mac_dinh": mh_no_d)
     obj = sinh_anh_hai_vach_mo_phong(
         ThamSoMoPhong(S_ppt=20.0, T_C=25.4, T_tham_chieu_C=25.0, sigma_nhieu_doc=0.3, he_so_poisson=0.0, seed=88),
         cfg=cfg_op,
@@ -641,7 +648,7 @@ def test_r3_api_measure_meo_ong_kinh_mac_dinh_vs_khai_bao_k1(monkeypatch):
     from core import optics as op
     from sim.synth import ThamSoMoPhong, sinh_anh_hai_vach_mo_phong
 
-    cfg_op = op.CauHinhQuangHoc.tu_yaml()
+    cfg_op = replace(op.CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
     obj = sinh_anh_hai_vach_mo_phong(
         ThamSoMoPhong(
             S_ppt=5.0,
@@ -708,3 +715,72 @@ def test_r7_api_trang_thai_cau_hinh_va_measure():
     assert r_sim.status_code == 200
     d_sim = json.loads(r_sim.body.decode("utf-8"))
     assert d_sim["so_tham_so_chua_xac_nhan"] == n_unconfirmed
+
+
+def test_api_species_eval_cac_doi_tuong_moi():
+    """Kiểm tra /api/species-eval với giai đoạn tôm sú, sầu riêng, chôm chôm và lúa."""
+    r_ts = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 10.0, "ma_loai": "tom_su", "giai_doan": "Mô hình tôm–lúa"})
+        )
+    )
+    assert r_ts.status_code == 200
+    d_ts = json.loads(r_ts.body.decode("utf-8"))["chi_tiet"]
+    assert d_ts["trang_thai"] == "AN_TOAN"
+    assert "Mô hình tôm–lúa" in d_ts["ten_loai"]
+
+    r_sr = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 0.3, "ma_loai": "sau_rieng"})
+        )
+    )
+    assert r_sr.status_code == 200
+    d_sr = json.loads(r_sr.body.decode("utf-8"))["chi_tiet"]
+    assert d_sr["trang_thai"] == "AN_TOAN"
+    assert d_sr["pho"] is not None
+    assert d_sr["pho"]["s_max_scale"] <= 5.0
+
+    r_cc = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 0.2, "ma_loai": "chom_chom_mang_cut"})
+        )
+    )
+    assert r_cc.status_code == 200
+    d_cc = json.loads(r_cc.body.decode("utf-8"))["chi_tiet"]
+    assert d_cc["trang_thai"] == "AN_TOAN"
+    assert d_cc["pho"] is not None
+
+    r_lua = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 0.5, "ma_loai": "lua"})
+        )
+    )
+    assert r_lua.status_code == 200
+    d_lua = json.loads(r_lua.body.decode("utf-8"))["chi_tiet"]
+    assert d_lua["trang_thai"] == "AN_TOAN"
+    assert "ECe đất 3 dS/m" in d_lua["ghi_chu"]
+    assert "FAO Annex 1" in d_lua["nguon_tham_khao"]
+
+    r_lua_gd = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 2.5, "ma_loai": "lua", "giai_doan": "Mạ, đẻ nhánh, trổ bông"})
+        )
+    )
+    assert r_lua_gd.status_code == 200
+    assert json.loads(r_lua_gd.body.decode("utf-8"))["chi_tiet"]["trang_thai"] == "NGUY_HIEM"
+
+    r_catra = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 3.0, "ma_loai": "ca_tra"})
+        )
+    )
+    assert r_catra.status_code == 200
+    assert json.loads(r_catra.body.decode("utf-8"))["chi_tiet"]["trang_thai"] == "AN_TOAN"
+
+    r_cua = _run_coro(
+        web_app.api_species_eval(
+            _make_request("POST", "/api/species-eval", {"S_ppt": 18.0, "ma_loai": "cua_bien"})
+        )
+    )
+    assert r_cua.status_code == 200
+    assert json.loads(r_cua.body.decode("utf-8"))["chi_tiet"]["trang_thai"] == "AN_TOAN"

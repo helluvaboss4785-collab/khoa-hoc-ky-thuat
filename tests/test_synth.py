@@ -1,6 +1,7 @@
 """Unit tests & Test hồi quy cho Cột mốc 3: Bộ sinh ảnh mô phỏng & Thử nghiệm Monte Carlo (sim/synth.py)."""
 from __future__ import annotations
 
+from dataclasses import replace
 import math
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from sim.synth import (
 )
 
 
-CFG = CauHinhQuangHoc.tu_yaml()
+CFG = replace(CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
 
 
 def test_anh_mo_phong_co_nhan_simulated():

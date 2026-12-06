@@ -4,8 +4,8 @@
   "description": "Đo độ mặn, độ đục bằng camera và cảnh báo an toàn thủy sản, cây trồng",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#060f1e",
-  "theme_color": "#0b1d3a",
+  "background_color": "#101920",
+  "theme_color": "#0d7480",
   "lang": "vi",
   "icons": [
     {

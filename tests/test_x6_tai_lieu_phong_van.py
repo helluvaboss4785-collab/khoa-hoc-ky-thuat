@@ -11,6 +11,7 @@ Kiểm tra:
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import ast
 import re
 import sys
@@ -24,6 +25,7 @@ if str(ROOT) not in sys.path:
 
 from core import calibration as cal
 from core.measure import do_delta_y_tu_anh
+from core.optics import CauHinhQuangHoc
 from sim.synth import ThamSoMoPhong, sinh_anh_hai_vach_mo_phong, sinh_du_lieu_hieu_chuan_mo_phong
 
 DOC_PATH = ROOT / "docs" / "GIAI_THICH_CHO_PHONG_VAN.md"
@@ -126,10 +128,11 @@ def test_x6_vi_du_so_seed_42_khop_tuyet_doi_va_du_5_muc() -> None:
     assert "MÔ PHỎNG" in text
     assert "KHÔNG" in text and "không phải kết quả đo của thiết bị thật" in text.lower()
 
-    # Tái chạy ví dụ seed=42
-    df = sinh_du_lieu_hieu_chuan_mo_phong(seed=42)
+    # Tái chạy ví dụ seed=42 (cấu hình quang học mô phỏng tham chiếu D=1.0 m, pixel_mm=0.05)
+    cfg_ref = replace(CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
+    df = sinh_du_lieu_hieu_chuan_mo_phong(cfg=cfg_ref, seed=42)
     bc = cal.dung_duong_chuan(df)
-    mp = sinh_anh_hai_vach_mo_phong(ThamSoMoPhong(S_ppt=15.0, T_C=25.0, T_tham_chieu_C=25.0, seed=42))
+    mp = sinh_anh_hai_vach_mo_phong(ThamSoMoPhong(S_ppt=15.0, T_C=25.0, T_tham_chieu_C=25.0, seed=42), cfg=cfg_ref)
     kq_dy = do_delta_y_tu_anh(mp.anh, tao_anh_ve=False)
     kq_s = cal.uoc_luong_do_man(bc.mo_hinh, kq_dy.delta_y_px, 25.0, T_tham_chieu_C=25.0)
 

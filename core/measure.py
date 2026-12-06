@@ -241,14 +241,35 @@ def chon_kenh_laser(
     else:
         sub = anh
 
+    sub_stat = sub[::2, ::2] if (sub.shape[0] * sub.shape[1] > 1_000_000) else sub
+    b_ch = sub_stat[:, :, 0].astype(np.float32)
+    g_ch = sub_stat[:, :, 1].astype(np.float32)
+    r_ch = sub_stat[:, :, 2].astype(np.float32)
+    gray_est = 0.114 * b_ch + 0.587 * g_ch + 0.299 * r_ch
+    p90_gray = float(np.percentile(gray_est, 90))
+
+    best_emit_name, best_emit_idx, best_emit_score = "R", 2, -1.0
+    for name, idx, ch_f, o1_f, o2_f in (
+        ("R", 2, r_ch, g_ch, b_ch),
+        ("G", 1, g_ch, r_ch, b_ch),
+        ("B", 0, b_ch, r_ch, g_ch),
+    ):
+        ex = np.clip(ch_f - 0.5 * (o1_f + o2_f), 0.0, 255.0)
+        emit = ex * (ch_f > (p90_gray + 35.0))
+        emit_score = float(np.percentile(emit, 99.9))
+        if emit_score > best_emit_score:
+            best_emit_score = emit_score
+            best_emit_name = name
+            best_emit_idx = idx
+
+    if best_emit_score >= 15.0:
+        out = anh[:, :, best_emit_idx]
+        return (out.astype(np.uint8) if out.dtype != np.uint8 else out), best_emit_name
+
     # Thứ tự ưu tiên R -> G -> B khi độ tương phản bằng nhau
     best_name, best_idx, best_contrast = "R", 2, -1.0
     for name, idx in (("R", 2), ("G", 1), ("B", 0)):
-        c_sub = sub[:, :, idx]
-        if c_sub.shape[0] * c_sub.shape[1] > 1_000_000:
-            c_stat = c_sub[::2, ::2]
-        else:
-            c_stat = c_sub
+        c_stat = sub_stat[:, :, idx]
         contrast = float(np.percentile(c_stat, 99.9) - np.median(c_stat))
         if contrast > best_contrast:
             best_contrast = contrast
@@ -256,6 +277,21 @@ def chon_kenh_laser(
             best_idx = idx
     out = anh[:, :, best_idx]
     return (out.astype(np.uint8) if out.dtype != np.uint8 else out), best_name
+
+
+def _tao_anh_loc_sac_laser(anh_bgr: np.ndarray, ten_kenh: str) -> np.ndarray | None:
+    """Tạo bản đồ độ trội sắc độ của kênh laser để tách vạch trên nền sáng phức tạp."""
+    if not hasattr(anh_bgr, "ndim") or anh_bgr.ndim != 3 or anh_bgr.shape[2] < 3:
+        return None
+    kenh_map = {"B": 0, "G": 1, "R": 2}
+    if ten_kenh not in kenh_map:
+        return None
+    idx = kenh_map[ten_kenh]
+    others = [i for i in (0, 1, 2) if i != idx]
+    ch = anh_bgr[:, :, idx].astype(np.float32)
+    o1 = anh_bgr[:, :, others[0]].astype(np.float32)
+    o2 = anh_bgr[:, :, others[1]].astype(np.float32)
+    return np.clip(ch - 0.5 * (o1 + o2), 0.0, 255.0).astype(np.uint8)
 
 
 def _doan_lien_tiep_toi_da(mask_1d: np.ndarray) -> int:
@@ -658,7 +694,24 @@ def do_delta_y_tu_anh(
 
     # 1. Xác định ROI nếu chưa có
     if roi_tham_chieu is None or roi_mau is None:
-        roi_1, roi_2 = tu_dong_tim_roi_hai_vach(anh_kenh, nguong_nen_khong_deu=nguong_nen_khong_deu)
+        k_stat = anh_kenh[::2, ::2] if anh_kenh.size > 500_000 else anh_kenh
+        med_kenh = float(np.median(k_stat))
+        roi_1 = roi_2 = None
+        if hasattr(anh, "ndim") and anh.ndim == 3 and ten_kenh in ("R", "G", "B") and med_kenh >= 50.0:
+            anh_sac = _tao_anh_loc_sac_laser(anh, ten_kenh)
+            if anh_sac is not None:
+                s_stat = anh_sac[::2, ::2] if anh_sac.size > 500_000 else anh_sac
+                if float(np.percentile(s_stat, 99.9)) >= 25.0:
+                    try:
+                        roi_1, roi_2 = tu_dong_tim_roi_hai_vach(
+                            anh_sac, nguong_nen_khong_deu=nguong_nen_khong_deu
+                        )
+                    except KhongTimThayVachError:
+                        roi_1 = roi_2 = None
+        if roi_1 is None or roi_2 is None:
+            roi_1, roi_2 = tu_dong_tim_roi_hai_vach(
+                anh_kenh, nguong_nen_khong_deu=nguong_nen_khong_deu
+            )
         roi_tham_chieu = roi_1 if roi_tham_chieu is None else roi_tham_chieu
         roi_mau = roi_2 if roi_mau is None else roi_mau
 
@@ -718,11 +771,9 @@ def do_delta_y_tu_anh(
 
     giao_x1 = max(x1_tc, x1_m)
     giao_x2 = min(x2_tc, x2_m)
-    if giao_x1 >= giao_x2:
-        # Nếu hai ROI không giao nhau theo trục x, lấy trung điểm tổng
-        x_ref_tinh = (min(x1_tc, x1_m) + max(x2_tc, x2_m)) / 2.0
-    else:
-        x_ref_tinh = (giao_x1 + giao_x2) / 2.0
+    # Nếu hai ROI giao nhau (bố trí trên-dưới) dùng trung điểm đoạn giao;
+    # nếu tách biệt trái-phải (giao_x1 >= giao_x2) dùng trung điểm khe giữa hai ROI để giảm ngoại suy.
+    x_ref_tinh = (giao_x1 + giao_x2) / 2.0
 
     if x_ref is not None:
         x_ref_tinh = x_ref

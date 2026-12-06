@@ -4,6 +4,7 @@ Mọi dữ liệu trong file này là MÔ PHỎNG hoặc tổng hợp nhân tạ
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import io
 
 import numpy as np
@@ -11,12 +12,16 @@ import pandas as pd
 import pytest
 
 from core import calibration as cal
+from core import optics as op
 from sim.synth import sinh_du_lieu_hieu_chuan_mo_phong
+
+# Cấu hình quang học tham chiếu cho bộ test mô phỏng (~5 px/‰, độc lập với config.yaml đo thật)
+_CFG_MO_PHONG = replace(op.CauHinhQuangHoc.tu_yaml(), A_do=40.0, D_m=1.0, pixel_mm=0.05)
 
 
 @pytest.fixture(scope="module")
 def df_mo_phong() -> pd.DataFrame:
-    return sinh_du_lieu_hieu_chuan_mo_phong(seed=1)
+    return sinh_du_lieu_hieu_chuan_mo_phong(cfg=_CFG_MO_PHONG, seed=1)
 
 
 @pytest.fixture(scope="module")
@@ -166,8 +171,13 @@ def test_ham_nguoc_khoi_phuc_do_man(bao_cao: cal.BaoCaoHieuChuan):
 def test_do_phu_bat_dinh_tren_du_lieu_moi(bao_cao: cal.BaoCaoHieuChuan):
     """Với k = 2, khoảng S ± U phải chứa giá trị thật ở khoảng ≥ 90% điểm đo mới."""
     mh = bao_cao.mo_hinh
-    moi = sinh_du_lieu_hieu_chuan_mo_phong(muc_S=(2.5, 7.5, 17.5, 27.5, 32.5),
-                                           muc_T=(23.0, 26.5), so_lan_lap=20, seed=99)
+    moi = sinh_du_lieu_hieu_chuan_mo_phong(
+        cfg=_CFG_MO_PHONG,
+        muc_S=(2.5, 7.5, 17.5, 27.5, 32.5),
+        muc_T=(23.0, 26.5),
+        so_lan_lap=20,
+        seed=99,
+    )
     trung = 0
     for _, r in moi.iterrows():
         kq = cal.uoc_luong_do_man(mh, r[cal.COT_DELTA_Y], r[cal.COT_NHIET_DO], sigma_T_C=0.1)
@@ -444,9 +454,8 @@ def test_q0_bat_dinh_chenh_nhiet_va_canh_bao_phan_cap():
 def test_r0_bat_dinh_khi_nhap_T_tc_khong_hoc_D():
     """R0: Đủ >=300 phép đo cho kịch bản A, B, C, D, E và tính đơn điệu U theo sai số nhiệt kế."""
     import math
-    from core import optics as op
 
-    cfg = op.CauHinhQuangHoc.tu_yaml()
+    cfg = _CFG_MO_PHONG
     df_cb = sinh_du_lieu_hieu_chuan_mo_phong(
         cfg=cfg, T_tham_chieu_C=None, sigma_delta_y_px=0.05, sigma_nhiet_ke_C=0.0, seed=7
     )
@@ -620,9 +629,8 @@ def test_v3_quan_he_U_theo_sigma_T_tai_D0():
         nằm chặt trong [4.0, 5.01] (cận trên 5.0 khi u_0 → 0, thực tế ~4.6–4.9 khi u_0 ~ 0.015–0.025 ‰).
     """
     import math
-    from core import optics as op
 
-    cfg = op.CauHinhQuangHoc.tu_yaml()
+    cfg = _CFG_MO_PHONG
     df_cb = sinh_du_lieu_hieu_chuan_mo_phong(
         cfg=cfg, T_tham_chieu_C=None, sigma_delta_y_px=0.05, sigma_nhiet_ke_C=0.0, seed=7
     )
